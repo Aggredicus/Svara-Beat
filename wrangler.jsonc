@@ -1,0 +1,7 @@
+{
+  "name":"svara-beat",
+  "main":"worker/index.ts",
+  "compatibility_date":"2026-05-01",
+  "rules":[{"type":"Text","globs":["**/*.html"],"fallthrough":true}],
+  "d1_databases":[{"binding":"DB","database_name":"svara-beat","database_id":"00000000-0000-4000-8000-000000000000","migrations_dir":"drizzle"}]
+}

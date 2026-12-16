@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d15"><title>Svara Beat · Sing the swaras</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0c0d15;--muted:#aaaabc;--line:#2c2c3b;--panel:#151620;--mint:#62e5d4;--coral:#ff805f;--gold:#ffbc75}
+body{margin:0;background:var(--bg);color:#faf8f6;font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--coral)}button,a,select{-webkit-tap-highlight-color:transparent}button{padding:0;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:14px;font-weight:600;transition:background .16s,transform .16s,border-color .16s}button:hover{background:#ffffff0e}button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #fca457;outline-offset:3px}svg{width:20px;height:20px;flex:none;vertical-align:middle}h1,h2,h3,p{margin:0}h1,h2,.brand,.big{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.035em}a{color:var(--mint)}[hidden]{display:none!important}
+header,main{width:min(1220px,92%);margin:auto}header,.row,.between,.legend,.buttons,nav,.meta,.brand,.stats,.end,.headtitle{display:flex;align-items:center}header,.between{justify-content:space-between}header{height:84px}.brand{gap:10px;font-size:31px;font-weight:600}.brand svg{width:43px;height:43px;color:var(--coral)}.brand em{font-weight:500;color:var(--coral)}nav{gap:13px}nav button,.icon{height:42px;border-radius:22px;padding:0 13px;font-weight:500;color:#dedee8}nav button:first-child svg{color:#ffbe70}nav button:last-child{border:1px solid #373746;width:42px;padding:0}.stage{border:1px solid #333342;border-radius:22px;overflow:hidden;background:var(--panel);position:relative}
+.banner{position:relative;isolation:isolate;background:#211e31;overflow:hidden}.banner canvas,.banner:after{position:absolute;inset:0;height:100%;width:100%;z-index:-2}.banner:after{content:"";z-index:-1;background:linear-gradient(90deg,#141321 0%,#141321e6 19%,#14132100 68%),linear-gradient(0deg,#11121f 0%,transparent 26%)}
+.intro{padding:30px 36px 34px}.over{display:flex;align-items:center;gap:8px;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.16em;color:#ffac8c}.over svg{width:18px;height:18px}.intro h1{font-size:clamp(46px,4.8vw,68px);line-height:1.1;margin:7px 0 10px}.meta{gap:14px;color:#d6d4e1;font-size:14px}.meta span,.legend span,.hint,.level{display:inline-flex;gap:6px;align-items:center}.meta span+span:before{content:'·';margin-right:7px;opacity:.7}.meta svg,.legend svg{width:16px;height:16px}
+.buttons{gap:12px;margin-top:24px}.primary,.secondary,.select{height:47px;border-radius:24px;display:inline-flex;align-items:center;padding:0 21px;gap:9px;font-size:15px;font-weight:650;white-space:nowrap}.primary{background:var(--coral);color:#20131a}.primary:hover{background:#ff987e}.secondary,.select{background:#18182685;border:1px solid #ffffff48;backdrop-filter:blur(10px)}.secondary:hover{background:#313143}.select{position:relative;padding:0 14px;gap:5px;font-weight:500;font-size:14px}.select span{color:#c9c6d3}.select svg{width:16px;pointer-events:none}.select select{appearance:none;background:none;border:0;outline-offset:6px;padding:0 18px 0 0;font-weight:650}.select svg{position:absolute;right:10px}option{background:#1b1b29}
+.track{position:relative;background:linear-gradient(#11121f,#121320)}#lane{display:block;width:100%;height:clamp(205px,27vh,300px)}.legend{padding:11px 30px 16px;gap:22px;color:#c6c6d4;font-size:13px}.legend span{gap:8px}.swatch{display:inline-block;width:19px;height:9px;border-radius:4px;background:var(--mint)}.dot{background:var(--coral);border-radius:100%;box-shadow:0 0 8px #ff816178;width:10px;height:10px}.hint small{font-size:13px}.hint{margin-left:auto;color:#9b9bae}.library{margin:26px 0 18px;gap:12px}.library h2{font-size:30px}.library span{font-size:14px;color:var(--muted)}#songs{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:32px}.song{border-radius:15px;overflow:hidden;background:#181924;border:1px solid var(--line);display:block;position:relative;text-align:left;min-width:0;padding:0 0 12px}.song:hover{transform:translateY(-3px);background:#21212f}.song[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}.song canvas{display:block;width:100%;height:clamp(88px,8vw,128px)}.song strong{display:block;letter-spacing:-.02em;font-size:16px;font-weight:600;margin:11px 12px 5px;overflow-wrap:anywhere}.song .between{margin:0 12px;font-size:13px;color:var(--muted);font-weight:400}.song[aria-pressed=false] .check{display:none}.check{display:grid;place-items:center;position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--coral);color:#19131c}.check svg{width:16px}.bars{display:flex;gap:2px;align-items:end;height:14px}.bars i{width:3px;background:currentColor;border-radius:2px}.bars i:first-child{height:5px}.bars i:nth-child(2){height:9px}.bars i:nth-child(3){height:13px}
+dialog{border:1px solid #3b3b50;color:inherit;background:#191a28;width:min(460px,93%);border-radius:20px;padding:24px;max-height:90dvh;box-shadow:0 25px 80px #0009}dialog::backdrop{background:#04040dc9;backdrop-filter:blur(6px)}dialog h2{font-size:31px}dialog p{font-size:15px;color:#c6c5d4;margin:14px 0}dialog b{color:#fff}dialog .secondary,dialog .primary{font-size:14px;padding:0 15px}dialog .icon{padding:8px}dialog .between{gap:10px}.setting{border-bottom:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.setting input[type=range]{width:37%}.setting input[type=checkbox]{width:21px;height:21px}.tiny{font-size:13px;color:var(--muted)}.tabs{display:flex;gap:6px;background:#10111c;padding:5px;border-radius:14px;margin:16px 0}.tabs button{flex:1;padding:8px 0;border-radius:10px;color:#b1b1c2}.tabs button.active{background:#323344;color:white}.boardrow{display:grid;grid-template-columns:32px 1fr 38px 72px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.boardrow b{text-align:right}.boardrow strong,.accent{color:var(--gold)}.full{width:100%}.mid{text-align:center}.big{font-size:70px;line-height:1.15;color:var(--gold)}.meter{height:6px;background:#343444;border-radius:7px;margin:5px 0 12px}.meter div{background:var(--mint);border-radius:7px;height:100%}.stats{gap:32px;justify-content:flex-end}.stats div{text-align:center;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#ede8f1}.stats b{font-size:23px;display:block;color:white;letter-spacing:0;font-variant-numeric:tabular-nums}.stats div:last-child b{color:var(--gold)}#playhead{padding:22px 30px;background:#12121c85}#playhead h2{font-size:32px}#playhead .over{font-size:12px}.playing #lane{height:clamp(225px,43vh,560px)}#performance{padding:12px 30px 20px;background:#11121f}#timer{height:4px;border-radius:4px;background:#353548;margin:12px 0 20px}#timer i{height:100%;background:var(--coral);display:block;border-radius:4px}#feedback{color:var(--gold);font-size:19px;font-weight:700;text-align:center;min-height:30px}#pitch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 30px 0;background:#11121f;font-size:14px;font-variant-numeric:tabular-nums}#pitch b{font-size:20px;margin-left:6px}#voice{color:var(--coral)}#target{color:var(--mint)}#liveMetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;font-size:14px}#liveMetrics .meter{margin-bottom:0}.transport{gap:12px}.transport .icon{border:1px solid #484858;width:44px}#notice{color:#ffc9ae;background:#33212b;padding:14px 22px;font-size:14px}#count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:72px Georgia;color:white;text-shadow:0 3px 20px black;background:#0c0c1660}#list{max-height:44dvh;overflow:auto}.end{gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+@media(max-width:1020px){#songs{grid-template-columns:repeat(3,1fr)}.song canvas{height:125px}.intro{padding:26px}.banner:after{background:linear-gradient(90deg,#12121efc,#12121e90 40%,transparent 85%),linear-gradient(0deg,#11121f,transparent 30%)}.stats{gap:14px}#liveMetrics{grid-template-columns:repeat(2,1fr);gap:15px}}
+@media(max-width:720px){header,main{width:94%}header{height:66px}.brand{font-size:24px;gap:6px}.brand svg{width:34px;height:34px}nav{gap:4px}nav button,nav button:last-child{padding:8px;border:0;width:37px;height:37px}nav span,.legend .hint small{display:none}.stage{border-radius:17px}.intro{padding:20px 16px}.intro h1{font-size:clamp(34px,9vw,46px);text-shadow:0 2px 9px #131321;margin:10px 0}.banner canvas{width:133%;left:-24%}.banner:after{background:linear-gradient(90deg,#12121eda,#12121e22 79%),linear-gradient(0deg,#11121f 2%,#11121fb5 33%,transparent 80%)}.meta{gap:7px;font-size:13px;flex-wrap:wrap}.meta span+span:before{margin-right:2px}.over{font-size:11px}.buttons{gap:7px;margin-top:19px}.buttons>*{padding:0 12px;height:43px;font-size:14px;gap:5px}.buttons svg{width:17px}.buttons .select{padding:0 9px}.select svg{right:5px}.primary span{display:none}#lane{height:clamp(188px,26vh,245px)}.legend{font-size:12px;gap:16px;padding:10px 16px 15px}.library{margin:20px 2px 12px}.library h2{font-size:26px}#songs{gap:12px;grid-template-columns:repeat(2,1fr)}.song canvas{height:96px}.song strong{font-size:15px;margin:9px 10px 5px}.song .between{margin:0 10px}.playing #lane{height:clamp(205px,38dvh,380px)}#playhead{padding:15px 16px;flex-wrap:wrap;gap:12px}#playhead h2{font-size:24px}.stats{gap:12px;width:100%;justify-content:space-between}.stats b{font-size:20px}.stats div{font-size:11px}#pitch{padding:10px 14px 0;flex-wrap:wrap;font-size:13px;gap:3px}#pitch b{font-size:16px;margin-left:0;display:block}#feedback{font-size:16px}#performance{padding:8px 15px 16px}.transport{gap:6px}.transport .icon{width:39px;height:39px}#liveMetrics{font-size:13px}dialog{padding:18px}}
+@media(max-width:370px){.buttons>*{font-size:13px;padding:0 9px}.buttons .select span{display:none}.meta span:nth-child(4){display:none}.song strong{font-size:14px}.song .between{font-size:12px}}
+@media(max-height:540px) and (orientation:landscape){body.playing header,.playing #liveMetrics,.playing #playhead .over{display:none}body.playing main{width:100%}#playhead{padding:5px 20px;flex-wrap:nowrap}#playhead h2{font-size:22px}.stats{width:auto}.stats b{font-size:17px}#pitch{padding-top:4px}.playing #lane{height:calc(100dvh - 169px);min-height:145px}#performance{padding:4px 16px}#timer{margin:5px 0}.transport button{height:35px}.playing .stage{border-radius:0}}
+details{margin:16px 0}summary{font-weight:600;cursor:pointer;color:var(--mint);font-size:15px}.transcript{max-height:28vh;overflow:auto;margin:12px 0}.transcript div{display:grid;grid-template-columns:repeat(4,1fr);padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.transcript div:first-child{position:sticky;top:0;background:#191a28}.transcript div span:first-child{color:var(--mint)}.transcript div span:nth-child(2){color:var(--coral)}
+@media(max-width:440px){#liveMetrics .between{flex-wrap:wrap;gap:3px}#liveMetrics .between b{font-size:12px}.buttons .select select{width:50px}.buttons{gap:6px}.buttons>*{padding:0 10px}.buttons .select{padding:0 7px}.meta{gap:5px}#pitch{display:grid;grid-template-columns:1fr 1fr 1fr}#pitch b{font-size:14px;white-space:nowrap}#feedback{font-size:14px;min-height:auto}}
+@media(max-width:375px){.buttons>*{padding:0 8px}.buttons .select span{display:none}.buttons .select{padding:0 4px}.buttons{gap:5px}}
+:root{--pink:#ff598b;--cyan:#35e3fa}
+.tools,.switch,.tools label,.partbar,.cue,#karaoke,#karaoke span,.dayRow{display:flex;align-items:center}
+.tools{padding:9px 24px;background:#171826;gap:14px;border-block:1px solid #ffffff11;flex-wrap:wrap}
+.tools select{background:transparent;border:0;font-size:14px;padding:7px 0}
+.tools button,.tools label{min-height:35px;color:#d6d6e7}
+.switch{background:#0d0e17;border-radius:22px;padding:3px}
+.switch button{border-radius:20px;padding:0 14px;font-size:13px}
+.switch button[aria-pressed=true]{background:#35364c;color:white}
+#film{margin-left:auto;font-size:13px;color:var(--mint)}
+.track,#karaoke,.cue,.partbar,#pitch{background:#0d0e19}
+.cue{padding:14px 30px 4px;font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase;gap:10px}
+#numbers{color:#c4c4d5;white-space:nowrap}
+#karaoke{justify-content:center;gap:clamp(5px,2.1vw,34px);padding:8px 0 15px;min-height:74px}
+#karaoke span{flex-direction:column;font-size:clamp(11px,1.3vw,15px);font-weight:600;color:#898a9f;line-height:1.35}
+#karaoke strong{font-size:clamp(17px,2vw,26px);line-height:1.6}
+#karaoke span.done{color:#f5f3fb}#karaoke .current{color:var(--part);text-shadow:0 0 18px color-mix(in srgb,var(--part) 40%,transparent)}
+#karaoke .current b{background:color-mix(in srgb,var(--part) 14%,transparent);border-radius:5px;padding:0 5px;margin:0 -5px}
+.partbar{gap:13px;padding:0 30px 14px;font:12px ui-monospace,monospace;letter-spacing:.05em}
+.pink{color:var(--pink)}.cyan{color:var(--cyan)}
+#segments{display:flex;gap:2px;flex:1;height:6px}#segments i{border-radius:4px;overflow:hidden;background:#323246}#segments u{display:block;height:100%}
+#screenFilm{overflow:hidden;width:min(100%,540px);margin:auto;aspect-ratio:2.71;position:relative;background:black}
+#video{width:100%;display:block;position:absolute;top:-72%}
+#video.fullVideo{top:0;height:100%;object-fit:contain}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:#bbbcd1}
+.days button{background:#28293c;aspect-ratio:1;border-radius:6px;font-size:14px;color:white;border:1px solid #ffffff0c;position:relative}
+.days button[data-done]{background:linear-gradient(135deg,#36e2fa 49%,#ff739e 51%);color:#111327}
+.days button.chosen{outline:2px solid var(--gold);outline-offset:-2px}
+.days button.today:after{content:"";position:absolute;height:4px;width:4px;background:currentColor;border-radius:50%;bottom:3px}
+.dayRow{gap:10px;justify-content:space-between;margin-top:18px}
+#dayInfo{font-size:14px;min-height:38px}
+#dayInfo b{display:block}
+@media(min-width:1021px){#songs{grid-template-columns:repeat(7,1fr);gap:12px}.song strong{font-size:clamp(13px,1.08vw,16px)}.song:first-of-type{order:1}.song:not(:last-child){order:1}.song:last-child{order:0}}
+@media(max-width:720px){.tools{gap:3px 10px;padding:7px 12px;justify-content:space-between}.tools select,.tools button{font-size:12px}.switch button{padding:0 9px;min-height:30px}#film{margin:0}.cue{padding:10px 13px 3px;font-size:10px;letter-spacing:.025em}.partbar{padding:0 14px 12px;gap:8px;font-size:10px}#karaoke{min-height:60px;gap:0;padding:6px 8px 10px}#karaoke span{min-width:0;flex:0 1 38px}#karaoke span.lyric{flex:auto}.playing header{display:none}.playing main{width:100%}.playing .stage{border-radius:0;border:0}.playing #lane{height:clamp(210px,36dvh,350px)}.playing #playhead{padding-block:10px;gap:5px}.playing .stats b{font-size:18px}.playing #timer{margin:9px 0 13px}.playing #liveMetrics{gap:9px}.playing:has(#screenFilm:not([hidden])) #lane{height:clamp(200px,28dvh,300px)}.playing #pitch{padding-top:5px}}
+@media(max-width:550px){#film span{display:none}#film{padding:0 3px}.tools{gap:4px;padding-inline:8px}.switch button{padding-inline:7px}.legend{gap:10px}.hint{display:none}.tools select,.switch button{font-size:11px}}
+@media(max-width:375px){.cue{font-size:9px}.tools{padding-inline:5px;gap:2px}.switch button{padding-inline:5px}.tools select,.switch button{font-size:10px}.legend{font-size:11px}}
+@media(max-height:540px) and (orientation:landscape){.playing .partbar,.playing #screenFilm{display:none}.playing #karaoke{padding:0;min-height:38px}.playing #karaoke strong{font-size:15px}.playing #karaoke span{font-size:10px}.playing .cue{padding:3px 15px}.playing #lane,.playing:has(#screenFilm:not([hidden])) #lane{height:calc(100dvh - 220px);min-height:162px}.playing #playhead{padding-block:3px}.playing #performance{padding-block:2px}}
+</style></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 39Q7 40 3 21Q20 23 24 39Q28 23 45 21Q41 40 24 39Z"/><path d="M10 18V14M16 21V9M24 27V4M32 21V9M38 18V14"/><path d="M19 44H29"/></svg><div>Svara<em>Beat</em></div></div>
+<nav><button id="calendar" aria-label="31-day challenge" title="31-day challenge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg><span>31-day challenge</span></button><button id="leader" aria-label="Leaderboard" title="Leaderboard"><i data-icon="cup"></i><span>Leaderboard</span></button><button id="help" aria-label="How to play" title="How to play"><i data-icon="help"></i><span>How to play</span></button><button id="config" title="Settings" aria-label="Settings"><i data-icon="gear"></i></button></nav></header>
+<main>
+<section class="stage">
+<div class="banner"><canvas id="scene" aria-hidden="true"></canvas>
+<div class="intro" id="intro"><div class="over"><i data-icon="wave"></i> <span id="kicker">Svara challenge</span></div>
+<h1 id="title"></h1><div class="meta" id="meta"></div>
+<div class="buttons"><button id="start" class="primary"><i data-icon="mic"></i>Start singing</button><button id="listen" class="secondary"><i data-icon="play"></i>Listen</button><label class="select"><span>Sa</span><select id="key" aria-label="Tonic Sa"></select><i data-icon="down"></i></label></div></div>
+<div hidden id="playhead" class="between"><div><div class="over" id="mode"></div><h2 id="now"></h2></div><div class="stats" id="stats"><div>Score<b id="score">0</b></div><div>Combo<b id="combo">0×</b></div><div>Grade<b id="grade">–</b></div></div></div>
+</div>
+<div id="notice" hidden role="status"></div>
+<div class="tools" id="tools">
+ <div class="switch"><button id="trace">Contour</button><button id="bars">Note bars</button></div>
+ <label><select aria-label="Practice speed" id="rate"><option value="1">1× speed</option><option value="0.75">0.75× speed</option><option value="0.5">0.5× speed</option><option value="0.35">0.35× speed</option></select></label>
+ <label id="roleBox"><select aria-label="Singing part" id="role"><option value="all">Both parts</option><option value="pink">Pink part</option><option value="cyan">Cyan part</option></select></label>
+ <button id="film" aria-label="Sync video" title="Sync video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="m15 10 7-4v12l-7-4z"/></svg><span>Sync video</span></button>
+</div>
+<input type="file" id="file" accept="video/*" hidden>
+<div id="screenFilm" hidden><video muted playsinline id="video"></video></div>
+<div class="cue between"><span id="section"></span><span id="numbers"></span></div>
+<div id="pitch" hidden><div>Target <b id="target"></b></div><div id="feedback"></div><div style="text-align:right">Your voice <b id="voice"></b></div></div>
+<div class="track"><canvas id="lane" aria-label="Scrolling pitch chart, higher notes are higher on screen"></canvas><div hidden id="count"></div></div>
+<div id="karaoke"></div>
+<div class="partbar" id="partbar"><b class="cyan" id="cyan"></b><div id="segments"></div><b class="pink" id="pink"></b></div>
+<div class="legend" id="legend"><span><i class="swatch"></i>Target pitch</span><span><i class="dot"></i>Your voice</span><span class="hint" title="Headphones recommended"><i data-icon="phones"></i><small>Headphones recommended</small></span></div>
+<div id="performance" hidden><div class="between"><div class="tiny" id="elapsed"></div><div class="row transport"><button id="restart" class="icon" aria-label="Restart" title="Restart"><i data-icon="restart"></i></button><button id="pause" class="secondary"></button><button id="stop" class="icon" aria-label="Stop" title="Stop"><i data-icon="stop"></i></button></div></div><div id="timer"><i id="progress"></i></div><div id="liveMetrics"></div></div>
+</section>
+<section id="library"><div class="library between"><h2>Song library</h2><span>7 challenges</span></div><div id="songs"></div></section>
+</main><dialog id="modal"></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const icons={cup:'M8 21h8m-4-4v4M6 3h12v7a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1',gear:'M10 2h4l.7 2.5 2 .9 2.4-1.1 2.2 3.6-1.9 1.9v4.4l1.9 1.9-2.2 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.2-3.6 1.9-1.9V9.8L2.7 7.9l2.2-3.6 2.4 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',wave:'M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4',mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 10v2a7 7 0 1 0 14 0v-2m-7 9v3m-4 0h8',play:'M6 3l14 9-14 9Z',pause:'M6 4h4v16H6Zm8 0h4v16h-4Z',phones:'M3 14v-2a9 9 0 1 1 18 0v2M3 13h4v8H5a2 2 0 0 1-2-2Zm18 0h-4v8h2a2 2 0 0 0 2-2Z',down:'M6 9l6 6 6-6',check:'M5 12l5 5L20 7',restart:'M3 11a9 9 0 1 1 2 7M3 5v6h6',stop:'M5 5h14v14H5Z',close:'M6 6l12 12M6 18 18 6',time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',beat:'M4 21 9 3h6l5 18ZM12 17l8-12M7 17h10'}
+function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(name==='check'?3:1.8)+'" fill="'+(['play','stop','pause'].includes(name)?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon))
+// Layered miniature landscapes, drawn locally at the size of the cover.
+function landscape(el,index,wide){
+ const palettes=[
+ ['28204d','ae4666','ff8059','ffb457','fff8bb','b54351','522443','21172e'],
+ ['241d54','7541a4','d67ec5','ffc2ad','fff6ef','74488a','452c6e','21173d'],
+ ['082f4b','087582','61c2b9','ffda94','fff6c8','247a7e','144862','101e35'],
+ ['623044','ca5330','ffa443','ffda73','fffbce','cf6334','87303b','38192b'],
+ ['111141','34458c','7888cf','fabbb7','e3faff','525293','2c3063','131532'],
+ ['451643','b42959','f45376','ffad8b','fff0b3','b32d59','6a1c4f','281432'],
+ ['0e183b','145178','dc548b','ff9d83','fff0c0','803562','33234c','141633']
+ ][index].map(c=>'#'+c)
+ let seed=1234+index*56
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const c=el.getContext('2d'),h=320,w=wide?Math.max(600,Math.round(h*el.clientWidth/Math.max(1,el.clientHeight))):580
+ el.width=w*1.5;el.height=h*1.5;c.scale(1.5,1.5)
+ const [sky,mid,hot,gold,sun,far,near,dark]=palettes
+ const gradient=(a,b,colors)=>{let g=c.createLinearGradient(0,a,0,b);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+ const rect=(x,y,l,d,f)=>{c.fillStyle=f;c.fillRect(x,y,l,d)},circ=(x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,6.284);c.fillStyle=f;c.fill()},path=(d,f,s,t=1)=>{let p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.lineWidth=t;c.strokeStyle=s;c.stroke(p)}}
+ let X=wide?w*.72:w*[.53,.7,.32,.54,.44,.61,.62][index],Y=wide?140:133,H=218,R=wide?73:66
+ rect(0,0,w,H,gradient(-35,H,[sky,mid,hot,gold]))
+ let glow=c.createRadialGradient(X,Y,5,X,Y,360);glow.addColorStop(0,gold+'ef');glow.addColorStop(.43,hot+'88');glow.addColorStop(1,hot+'00');rect(0,0,w,H,glow)
+ for(let i=0;i<w/3;i++)circ(rand()*w,rand()*150,.2+rand()*.9,sun+'aa')
+ for(let i=0;i<3;i++){c.beginPath();c.arc(X,Y,R+14+i*9,0,6.284);c.strokeStyle=sun+'46';c.lineWidth=.9;c.stroke()}
+ circ(X,Y,R,gradient(Y-R,Y+R,[sun,sun,gold]))
+ for(let i=0;i<52;i++){let x=rand()*w,y=47+rand()*145,l=15+rand()*160;path('M'+x+' '+y+'q'+l*.3+' '+(-rand()*13)+' '+l+' -2l-'+l+' 4Z',rand()>.4?gold+'38':mid+'33')}
+ function ridge(y,amp,f,k){
+  let d='M-1 '+H
+  for(let x=-1;x<w+4;x+=3){let u=x-X,j=y+amp*(.34*Math.sin(u/95+k)+.2*Math.cos(u/33+k)+.12*Math.cos(u/13)+.05*Math.sin(u/5)+.08*rand()-Math.min(1,Math.abs(u)/430));d+='L'+x+' '+j}
+  path(d+'V'+H+'Z',f)
+ }
+ ridge(178,56,far+'7f',1);ridge(201,54,far+'bc',2);ridge(222,64,near+'ad',4)
+ for(let i=0;i<w/8;i++){let x=rand()*w,y=202-rand()*19-24*Math.min(1,Math.abs(x-X)/380);rect(x,y,5+rand()*23,H-y,near+'ae')}
+ function palace(x,y,k,f,kind=0){
+  c.save();c.translate(x,y);c.scale(k,k)
+  rect(-34,-48,68,60,f);rect(-36,-51,72,5,f);rect(-31,-58,62,7,f)
+  if(kind===1){
+   for(let i=0;i<9;i++){let r=32-i*2.9;rect(-r,-66-i*7,r*2,8,f);rect(-r-2,-64-i*7,r*2+4,1,gold+'55');for(let j=-r+2;j<r;j+=6)circ(j,-66-i*7,2.8,f)}
+  }else{
+   path('M-28 -58C-46 -94 -8 -98 0 -125C8 -98 46 -94 28 -58Z',f)
+   for(let i=-2;i<=2;i++)path('M0 -119Q'+(i*17)+' -84 '+(i*10)+' -60',null,gold+'44',.9)
+   rect(-32,-61,64,3,f)
+  }
+  rect(-1.3,-143,2.6,21,f);circ(0,-130,4,f);circ(0,-137,2,f)
+  for(let j=-2;j<=2;j++){let b=j*12;path('M'+(b-3)+' -21v-11q0 -6 3 -8q3 2 3 8v11Z',rand()>.4?gold+'cc':gold+'44')}
+  for(let i=0;i<3;i++)rect(-40-6*i,-14+i*6,80+i*12,6,f)
+  c.restore()
+ }
+ function complex(x,h,k,type){
+  palace(x-71*k,h,.49*k,dark,type);palace(x+79*k,h,.59*k,dark,type)
+  palace(x,h-6,1.06*k,dark,type);palace(x+47*k,h,.71*k,dark,type)
+  palace(x-43*k,h,.78*k,dark,type);rect(x-104*k,h,222*k,H-h,dark)
+ }
+ if(index===6)complex(w*.25,209,.83,1)
+ if(wide||[0,1,3].includes(index))complex(wide?w*.864:w*[.82,.33,0,.53][index],205,wide?Math.min(1.17,w/1160):index===1?1.25:.95,index===3?1:0)
+ if(wide||index===0)complex(wide?X-w*.165:59,213,.54,1)
+ function tree(x,y,h){
+  c.save();c.translate(x,y);c.scale(h/100,h/100)
+  path('M-5 0Q2 -50 -14 -95Q5 -67 4 0Z',dark)
+  for(let j=0;j<10;j++){c.save();c.translate(-12,-91);c.rotate(j*.56);path('M0 0Q24 -20 51 4Q21 -9 0 3',dark);for(let a=4;a<45;a+=3){let b=-Math.sin(a/51*Math.PI)*9;path('M'+a+' '+b+'q6 0 8 8',null,dark,2)}c.restore()}
+  c.restore()
+ }
+ if(index===2||index===5){tree(w*.92,H,167);tree(w*.8,H,116);tree(w*.98,H,132)}
+ for(let i=0;i<7;i++){let x=X-190+rand()*134,y=50+rand()*57;c.save();c.translate(x,y);c.scale(.5+rand(),.5+rand());path('M-10 -4Q-3 -5 0 0Q5 -7 11 -6Q5 -4 0 3Q-4 -2 -10 -4',dark);c.restore()}
+ // Lake reflection and narrow gold ripples
+ c.save();c.translate(0,H*2);c.scale(1,-1);c.drawImage(el,0,0,w,h);c.restore()
+ rect(0,H,w,h-H,gradient(H,h,[hot+'70',near+'ba',dark]))
+ for(let i=0;i<w*1.7;i++){let x=rand()*w,y=H+rand()*102;rect(x,y,rand()*36,.45+rand()*1.5,Math.abs(x-X)<rand()*106?sun+'ac':rand()>.5?gold+'41':dark+'70')}
+ function boat(x,y,k){c.save();c.translate(x,y);c.scale(k,k);path('M-42 -9Q0 2 42 -9L29 1H-28Z',dark);circ(8,-22,4,dark);path('M3 -4L5 -18L11 -18L15 -3Z',dark);path('M7 -14L-13 -4L-28 8',null,dark,2);c.restore()}
+ boat(X-40,241,.75);boat(X-155,230,.4)
+ for(let side of [0,1]){c.save();if(side){c.translate(w,0);c.scale(-1,1)}path('M0 197Q69 253 240 309L317 322H0Z',dark);for(let j=0;j<460;j++){let x=rand()*235;circ(x,193+x*.55-rand()*(49-x*.17),rand()*9,dark)}c.restore()}
+ const pixels=c.getImageData(0,0,el.width,el.height),data=pixels.data
+ for(let i=0;i<data.length;i+=4){let grain=(rand()-.5)*16;data[i]+=grain;data[i+1]+=grain;data[i+2]+=grain}
+ c.putImageData(pixels,0,0)
+}
+const malahari={S:0,R:1,G:4,M:5,P:7,D:8},base={S:0,R:2,G:4,M:5,P:7,D:9,N:11}
+const library=[
+ ['Vara Veena','Mohanam',96,6,{S:0,R:2,G:4,P:7,D:9},'GGP-P- DPs-s- rsDDP- DPGGR- GPDsD- DPGGR- GGDPG- PGGRS-'],
+ ['Sri Gananatha','Malahari',102,6,malahari,'MPDssr rsDPMP RMPDMP DPMGRS S-RMGR SRGRS-'],
+ ['Kunda Goura','Malahari',108,6,malahari,'DPMGRS RMPDMP DrrsDP DPMGRS S-R-R- DPMGRS SRM-GR SRGRS-'],
+ ['Kereya Neeranu','Malahari',114,7,malahari,'DssDPMP DDPMMP- DDsDPMP DDPMGRS srrsrsr DDPMGRS'],
+ ['Kamalajadala','Kalyani',120,7,{...base,M:6},'sssNDNs NDPDPMP GMPPDDN DPMPGRS xxxGRG- MP-MGRS R--S--- GMPMPDP'],
+ ['Aanale Kara','Suddha Saveri',126,7,{S:0,R:2,M:5,P:7,D:9},'rmrrsDs s-sDPMP DDsD-DP PMRDDDP P-PDDDP P-PMPDP PMRSRSR PMPSRSR']
+]
+const names={S:'Sa',R:'Ri',G:'Ga',M:'Ma',P:'Pa',D:'Dha',N:'Ni'}
+function chart([name,raga,bpm,cycle,scale,pattern],id){
+ const notes=[],step=60/bpm;let i=0
+ for(let ch of pattern.replaceAll(' ','')){
+  if(ch==='-'){notes.at(-1).len++}
+  else {const letter=ch==='x'?'D':ch.toUpperCase(),oct=ch==='x'?-1:letter===ch?0:1
+   notes.push({letter,label:names[letter]+(oct>0?'̇':oct<0?'̣':''),semi:scale[letter]+oct*12,beat:i,len:1})}
+  i++
+ }
+ for(let n of notes){n.t=n.beat*step;n.d=n.len*step}
+ return {name,raga,bpm,cycle,scale,notes,step,duration:i*step,level:Math.floor(id/2),id}
+}
+const songs=library.map(chart),metrics=['Pitch','Rhythm','Intonation','Pronunciation'],weights=[.5,.2,.2,.1]
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function level(n){return '<span class="level" style="color:'+['#77deb5','#ffbd69','#f8919c'][n]+'"><span class="bars">'+[0,1,2].map(j=>'<i style="opacity:'+(j<=n?1:.28)+'"></i>').join('')+'</span>'+['Easy','Medium','Hard'][n]+'</span>'}
+// Timeline in score seconds. B is lower Ni. Lowercase letters are upper octave.
+const scriptNames={S:'सा',R:'रे',G:'ग',M:'म',P:'प',D:'ध',N:'नि'}
+const colors={pink:'#ff598b',cyan:'#35e3fa',both:'#b4afff',solo:'#62e5d4'}
+function spelling(letter,oct,hindi=true){
+ const mark=oct===1?'̇':oct===-1?'̣':''
+ return {dev:scriptNames[letter]+(oct===1?'ं':oct===-1?'़':''),label:(hindi&&letter==='R'?'Re':names[letter])+mark}
+}
+function london(){
+ const notes=[],phrases=[]
+ let t=0
+ function part(side,caption,pattern,hold=0){
+  const phrase={side,caption,index:phrases.length,start:t,items:[]}
+  phrases.push(phrase)
+  for(const ch of pattern){
+   const letter=ch==='B'?'N':ch.toUpperCase(),oct=ch==='B'?-1:letter===ch?0:1
+   const n={letter,...spelling(letter,oct),semi:base[letter]+oct*12,side,phrase:phrase.index,t,d:.1,index:notes.length}
+   phrase.items.push(n);notes.push(n);t+=.1
+  }
+  notes.at(-1).d+=hold;t+=hold
+ }
+ for(let i=1;i<=2;i++)part('pink','Opening · '+i+'/2','GMGRSBSR',.1)
+ for(let i=1;i<=2;i++)part('cyan','Answer · '+i+'/2','PDPMGRGM',.05)
+ for(let i=1;i<=2;i++)part('pink','Upper Sa · same arch '+i+'/2','sNDPMPDNs',.025)
+ part('cyan','Climb to upper Ga','DNsrgrsN')
+ part('cyan','Climb to upper Ga','sNDPDNPD')
+ part('cyan','Descending pairs','MPGMRGSRGMP',.6)
+ for(let i=1;i<=3;i++)part('cyan','Sa Re Ga Ma Pa · '+i+'/3','SRGMP',i===3?.23:.16)
+ part('both','Together · cascade','sNDPMGM',.065)
+ part('both','Together · cascade','NDPMGR',.065)
+ for(let i=1;i<=3;i++)part('both','Together · tihai '+i+'/3','PDMPGMRGS',i===3?.56:.465)
+ part('cyan','Full octave · +12 ST','SRGMPDNs')
+ part('cyan','Full octave · return','sNDPMGRS',.3)
+ const scoredEnd=t
+ // The vocal tail is free singing. Interpolate the pitch between control points.
+ const coda=[
+  ['आ…','Aa…',[[0,12],[.1,14],[.42,16],[1.34,16],[1.6,12],[2.48,12]]],
+  ['तू घंटी','Tu ghanti',[[0,12],[.39,13],[.66,14],[1.12,16],[1.32,16]]],
+  ['बिग बेन दी','Big Ben di',[[0,16],[1.36,16],[1.48,14],[2.08,14]]],
+  ['पूरा लंदन','Poora London',[[0,14],[.84,14],[.93,12],[1.31,12]]],
+  ['ठुमकदा','Thumakda',[[0,12],[.08,14],[.34,14],[.38,16],[.77,16],[.95,12],[1.56,12]]]
+ ]
+ const tail=[]
+ for(const [dev,label,pairs] of coda){
+  const start=t
+  for(let i=0;i<pairs.length-1;i++){
+   const [a,semi]=pairs[i],[b,end]=pairs[i+1]
+   tail.push({t:start+a,d:b-a,semi,end,dev,label,side:'pink',free:true})
+  }
+  t+=pairs.at(-1)[0]
+ }
+ return {name:'London Thumakda',raga:'Bilawal',bpm:150,cycle:4,scale:base,step:.4,duration:t,scoredEnd,notes,tail,phrases,level:2,id:6}
+}
+function arrange(s,rate=1,role='all'){
+ const scaleTime=n=>({...n,t:n.t/rate,d:n.d/rate})
+ const notes=s.notes.map((n,i)=>({...scaleTime(n),index:i,side:n.side||'solo',dev:n.dev||spelling(n.letter,Math.floor(n.semi/12)).dev,phrase:n.phrase??Math.floor(n.beat/s.cycle)}))
+ const tail=(s.tail||[]).map(scaleTime),timeline=notes.concat(tail)
+ const scored=notes.filter(n=>role==='all'||n.side===role||n.side==='both')
+ const phrases=s.phrases?s.phrases.map(p=>({...p,start:p.start/rate,items:p.items.map(n=>notes[n.index])})):
+ Array.from({length:Math.round(s.duration/s.step/s.cycle)},(_,i)=>({index:i,start:i*s.step*s.cycle/rate,items:notes.filter(n=>n.phrase===i),caption:'Cycle '+(i+1),side:'solo'}))
+ return {...s,rate,role,ranked:rate===1&&role==='all',notes,scored,phrases,timeline,step:s.step/rate,duration:s.duration/rate,scoredEnd:(s.scoredEnd||s.duration)/rate}
+}
+function pitchAt(n,t){return n.free?n.semi+(n.end-n.semi)*clamp((t-n.t)/n.d):n.semi}
+songs.push(london())
+function read(k,d){try{return JSON.parse(localStorage.getItem('svarabeat.'+k))??d}catch{return d}}
+function save(k,d){try{localStorage.setItem('svarabeat.'+k,JSON.stringify(d));return true}catch{return false}}
+let prefs={key:48,guide:40,beat:36,offset:65,...read('prefs',{})},song=songs[6],run=null,ctx,stream,input,analyser,epoch=0,busy=false
+let device=read('key',null)||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+save('key',device)
+const hz=semi=>440*2**((prefs.key+semi-69)/12)
+const midi=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1)
+let contour=true,previousCue='',day=16,clip=null,shift=.33,originalSound=false
+const video=$('video')
+function syncVideo(t){
+ if(!clip||song.id!==6||!run||t<0)return
+ const pos=t*song.rate-shift
+ if(pos<0||pos>=video.duration){video.pause();return}
+ if(video.readyState>=1&&!video.seeking&&Math.abs(video.currentTime-pos)>.14)video.currentTime=pos
+ if(video.paused&&!run.blocked&&!run.waiting){
+  const r=run;r.waiting=true
+  video.play().catch(()=>{if(run===r&&r.pause===null){r.blocked=true;notice('Your browser paused the video. The guide melody will continue.')}}).finally(()=>r.waiting=false)
+ }
+}
+function attach(){
+ popup('Sync video','<p>Choose the Day 16 screen recording on this device. Its performance strip will play above the chart. The file stays here.</p><button id="pick" class="primary full">'+(clip?'Replace video':'Choose video')+'</button><label class="setting">Screen recording crop<input type="checkbox" id="crop"></label><label class="setting">Original audio<input type="checkbox" id="sound"></label><label class="setting">Start delay <output id="delay"></output><input type="range" min="-3" max="3" step="0.01" id="shift"></label><p class="tiny">Positive values delay the clip. The supplied recording starts about 0.33 seconds into the phrase. Original audio replaces the guide and stays in its recorded key. Use headphones.</p>'+(clip?'<div class="end"><button class="secondary" id="remove">Remove</button><button class="primary" id="playClip">Preview</button></div>':''))
+ $('crop').checked=!video.classList.contains('fullVideo')
+ $('crop').onchange=e=>video.classList.toggle('fullVideo',!e.target.checked)
+ $('sound').checked=originalSound;$('sound').onchange=e=>originalSound=e.target.checked
+ $('shift').value=shift;$('delay').textContent=shift.toFixed(2)+' s'
+ $('shift').oninput=e=>{$('delay').textContent=(shift=+e.target.value).toFixed(2)+' s'}
+ $('pick').onclick=()=>$('file').click()
+ if(clip){$('remove').onclick=()=>{removeClip();modal.close()};$('playClip').onclick=()=>begin(false)}
+}
+function removeClip(){
+ video.pause();video.removeAttribute('src');video.load()
+ if(clip)URL.revokeObjectURL(clip)
+ clip=null;$('film').lastChild.textContent='Sync video';$('screenFilm').hidden=true
+}
+$('file').onchange=e=>{
+ const file=e.target.files[0];if(!file)return
+ removeClip();video.src=clip=URL.createObjectURL(file);$('film').lastChild.textContent='Video added'
+ e.target.value='';attach()
+}
+video.onerror=()=>{if(clip){removeClip();modal.close();notice('Could not play this file. Try an MP4 supported by your browser.')}}
+$('film').onclick=attach
+function setupView(){
+ previousCue=''
+ $('trace').setAttribute('aria-pressed',contour);$('bars').setAttribute('aria-pressed',!contour)
+ $('partbar').hidden=$('roleBox').hidden=$('film').hidden=song.id!==6
+ $('segments').innerHTML=song.phrases.map(p=>'<i style="flex:'+p.items.length+'"><u style="background:'+ (p.side==='both'?'linear-gradient(180deg,#35e3fa 50%,#ff598b 50%)':colors[p.side])+'"></u></i>').join('')
+ $('legend').innerHTML=(song.id===6?'<span class="pink">● Pink</span><span class="cyan">● Cyan</span><span style="color:#c3b8ff">● Together</span>':'<span><i class="swatch"></i>Target pitch</span>')+'<span><i class="dot"></i>Your voice</span><span class="hint">'+icon('phones')+'<small>Headphones recommended</small></span>'
+}
+function cues(t,n){
+ const pos=t<0||!run?0:n.free?song.notes.length:n.index+1
+ const key=pos+'/'+n.label+'/'+song.id
+ if(previousCue===key)return
+ previousCue=key
+ const p=song.phrases[n.phrase],div=$('karaoke'),col=colors[n.side]
+ div.style.setProperty('--part',col)
+ const skip=run?.sing&&!n.free&&!song.scored.includes(n)
+ $('section').textContent=n.free?(n.label==='Aa…'?'Vocal glide':'Chorus')+' · free sing':(skip?'Listen · ':'')+p.caption
+ $('section').style.color=col
+ $('numbers').textContent=String(pos).padStart(3,'0')+' / '+song.notes.length+' SVARAS'
+ div.innerHTML=n.free?'<span class="current lyric"><strong>Bilawal</strong><b>Peak '+(10*song.rate).toFixed(1)+'/s · Span 17 ST · 148 svaras</b></span>':p.items.map(item=>'<span class="'+(item===n?'current':item.t<n.t?'done':'')+'"><strong>'+item.dev+'</strong><b>'+item.label+'</b></span>').join('')
+ if(song.id!==6)return
+ const pink=song.notes.slice(0,pos).filter(n=>n.side==='pink').length
+ $('cyan').textContent='CYAN '+String(pos-pink).padStart(3,'0')
+ $('pink').textContent=String(pink).padStart(3,'0')+' PINK'
+ song.phrases.forEach((p,i)=>$('segments').children[i].firstChild.style.width=(100*clamp((pos-p.items[0].index)/p.items.length))+'%')
+}
+function drawContour(c,w,h,t,current,line,dot){
+ const {notes,timeline,step,scale}=song,head=w/2,pad=w<520?29:45,fast=song.id===6
+ const speed=fast?clamp(w/5.9,68,175)*song.rate:clamp(w/12,54,95)/step
+ const leftTime=t-(head-pad)/speed,rightTime=t+(head-pad)/speed
+ const lo=Math.min(0,...notes.map(n=>n.semi)),hi=Math.max(12,...notes.map(n=>n.semi))
+ const gap=(h-38)/(hi-lo),y=p=>h-19-(p-lo)*gap,x=a=>head+(a-t)*speed
+ const target=pitchAt(current,t),col=colors[current.side]
+ c.textBaseline='middle';c.textAlign='center'
+ for(let oct=-1;oct<=1;oct++)for(const [letter,v] of Object.entries(scale)){
+  const p=oct*12+v;if(p<lo||p>hi)continue
+  const hot=Math.abs(target-p)<.51,sp=spelling(letter,oct,fast)
+  line(pad,y(p),w-pad,y(p),hot?col+'55':'#ffffff0e')
+  c.font=(hot?'bold ':'')+clamp(gap*.87,10,14)+'px system-ui';c.fillStyle=hot?col:'#8c8da6'
+  c.fillText(sp.dev,pad*.5,y(p));c.fillText(sp.label,w-pad*.5,y(p))
+ }
+ c.save();c.beginPath();c.rect(pad,0,w-2*pad,h);c.clip()
+ for(const phrase of song.phrases){
+  let a=x(phrase.start)
+  if(a<pad||a>w-pad)continue
+  c.setLineDash([2,5]);line(a,9,a,h-9,'#ffffff25');c.setLineDash([])
+  const item=phrase.items[0],last=notes[item.index-1],jump=item.semi-last?.semi
+  if(last&&Math.abs(jump)>=5&&a>pad+21&&a<w-pad-21){
+   c.fillStyle=colors[phrase.side];c.font='bold 10px monospace';c.fillText((jump>0?'+':'')+jump+' ST',a,9)
+  }
+ }
+ line(head,2,head,h-2,'#ffffff58')
+ c.lineCap='round';c.lineJoin='round'
+ for(const [i,n] of timeline.entries()){
+  if(n.t+n.d<leftTime||n.t>rightTime)continue
+  const color=colors[n.side],a=x(n.t),b=x(n.t+n.d),v=y(n.semi),prior=timeline[i-1]
+  if(n.t+n.d>t){
+   const l=Math.max(head,a)
+   line(l,y(pitchAt(n,Math.max(t,n.t))),b,y(n.end??n.semi),color+'7a',2)
+   if(a>head){
+    if(prior&&n.side===prior.side)line(a,y(prior.end??prior.semi),a,v,color+'4c',1)
+    dot(a,v,w<500?2.6:3.5,color+'bb');dot(a,v,w<500?1.5:2,'#10111c')
+   }
+  }
+  if(n.t>t)continue
+  for(const off of n.side==='both'?[3,0]:[0]){
+   const ink=n.side==='both'?(off?colors.pink:colors.cyan):color
+   c.strokeStyle=ink;c.lineWidth=2.4;c.shadowBlur=6;c.shadowColor=ink+'55'
+   const end=Math.min(head,b)
+   c.beginPath()
+   if(prior&&prior.side===n.side&&!n.free){
+    const lastY=y(prior.semi)+off
+    c.moveTo(a-Math.min(3,prior.d*speed*.23),lastY)
+    c.bezierCurveTo(a,lastY,a,v+off,Math.min(a+3,end),v+off)
+   }else c.moveTo(a,v+off)
+   c.lineTo(end,y(pitchAt(n,t))+off);c.stroke();c.shadowBlur=0
+  }
+ }
+ if(run?.sing){
+  let last
+  for(const f of run.frames){
+   if(f.t<leftTime)continue
+   if(f.p==null){last=null;continue}
+   const py=clamp(y(f.p),5,h-5)
+   if(last&&f.t-last.t<.12)line(x(last.t),last.py,x(f.t),py,'#ff976b',3.5)
+   last={py,t:f.t}
+  }
+ }
+ if(current.free){
+  const lyrics=song.timeline.filter((n,i,list)=>n.free&&n.label!==list[i-1]?.label)
+  for(const [j,n] of lyrics.entries()){
+   if(n.t>t)continue
+   const active=n.label===current.label,cx=active?head:Math.min(head-105,x(n.t)),cy=h*.55+(j%2)*32
+   if(cx<pad+30)continue
+   c.font='bold 14px system-ui';c.fillStyle=active?'#fff':'#75758b';c.fillText(n.dev+'  ·  '+n.label,cx,cy)
+   if(active)line(cx-36,cy+14,cx+36,cy+14,col,2)
+  }
+ }
+ if(t>=0&&fast&&!current.free&&current.d*song.rate>.22&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const phase=clamp((t-current.t)*song.rate/.35)
+  if(phase<1){
+   c.globalAlpha=(1-phase)*.72;c.strokeStyle=col;c.lineWidth=1.5
+   for(let r of [16,32]){c.beginPath();c.arc(head,y(target),6+phase*r,0,Math.PI*2);c.stroke()}
+   c.globalAlpha=1
+  }
+ }
+ if(t>=0){c.shadowColor=col;c.shadowBlur=12;dot(head,y(target),9,col+'55');dot(head,y(target),5,col);c.shadowBlur=0}
+ const f=run?.frames.at(-1)
+ if(f?.p!=null){const py=clamp(y(f.p),8,h-8);dot(head,py,8,'white');dot(head,py,5.5,'#ff805f')}
+ c.restore()
+}
+const archiveTitles=['Mere Dholna','Jiya Jale','Varaha Roopam','Ji Ji Re Ji','Aaj Ibaadat','Ghar More Pardesiya','Nirmohiya','Tumhe Dillagi','Saiyaan Tohe','Hai Rama','Pehli Baar','Ae Ajnabee','Malang','Tu Jo Mere Sur Mein','Ishq Jalakar','London Thumakda']
+const plan=Array.from({length:31},(_,i)=>i===15?6:i%7)
+function practiceDay(i){return songs[plan[i-1]]}
+function calendar(i=day||16,archive=false){
+ const log=read('days',{}),count=Object.keys(log).length
+ const today=new Date(),now=today.getMonth()===11&&today.getFullYear()===2026?today.getDate():0
+ const cells=Array.from({length:31},(_,j)=>{
+  const k=j+1,title=archive?archiveTitles[j]:practiceDay(k).name
+  const tint=['duet','pink','cyan','pink','cyan','pink','duet','cyan','trio','pink','duet','cyan','cyan','duet','cyan','duet'][j]
+  const fill={duet:'linear-gradient(135deg,#35e3fa 50%,#ff729c 50%)',pink:'#ff729c',cyan:'#35e3fa',trio:'linear-gradient(135deg,#35e3fa 32%,#ffb554 32% 66%,#ff729c 66%)'}[tint]
+  return '<button data-day="'+k+'" title="'+(title||'Unrevealed')+'" class="'+(k===i?'chosen ':'')+(now===k?'today':'')+'" '+(archive&&fill?'style="color:#141520;background:'+fill+'"':!archive&&log[k]?'data-done':'')+'>'+String(k).padStart(2,'0')+'</button>'
+ }).join('')
+ popup('31-day challenge','<p class="tiny">SARGAM · DECEMBER 2026</p><div class="tabs"><button id="trainingDays" class="'+(!archive?'active':'')+'">My practice</button><button id="referenceDays" class="'+(archive?'active':'')+'">Video calendar</button></div><div class="days">'+['M','T','W','T','F','S','S',''].map(v=>'<span>'+v+'</span>').join('')+cells+'</div><p class="between"><b>'+(archive?'Revealed in the video':'Your completed days')+'</b><span>'+(archive?16:count)+' / 31</span></p><div class="meter"><div style="width:'+100*(archive?16:count)/31+'%"></div></div><p id="dayInfo"><b>Day '+i+' · '+(archive?archiveTitles[i-1]||'Unrevealed':practiceDay(i).name)+'</b>'+(archive?(i===16?'Featured duet · 148 svaras':'Only Day 16 has a playable chart from this clip.'):(log[i]?'Best '+log[i].score.toLocaleString()+' · '+log[i].date:'Sing the full chart with at least 50% pitch to light this tile.'))+'</p>'+(!archive||i===16?'<button id="loadDay" class="primary full">Play day '+i+'</button>':'')+'<p class="tiny">'+(archive?'Pink and cyan show the singers in the original calendar. The video ends on Day 16.':'This practice calendar cycles through seven playable studies. Pick any date and work at your own speed. Progress stays on this device.')+'</p>')
+ $('trainingDays').onclick=()=>calendar(i);$('referenceDays').onclick=()=>calendar(i,true)
+ for(let el of modal.querySelectorAll('[data-day]'))el.onclick=()=>calendar(+el.dataset.day,archive)
+ if($('loadDay'))$('loadDay').onclick=()=>{modal.close();choose(practiceDay(i),i);window.scrollTo(0,0)}
+}
+$('calendar').onclick=()=>calendar()
+function recap(){
+ popup('London Thumakda','<p>148 svaras · '+(song.rate*10).toFixed(1)+'/s peak · 17 ST span</p><p><b class="cyan">114 cyan</b> · <b class="pink">34 pink</b> · Bilawal</p><p>Unison appears in both colors and counts once. Try the opening at half speed, then sing both parts at full speed to enter the leaderboard.</p><button id="singNow" class="primary full">'+icon('mic')+'Start singing</button><div class="end"><button id="replay" class="secondary">Replay</button><button class="secondary" id="progressDays">31-day calendar</button></div>')
+ $('singNow').onclick=()=>begin(true);$('replay').onclick=()=>begin(false);$('progressDays').onclick=()=>calendar(day,true)
+}
+function recordDay(r,points){
+ if(!day||r.averages[0]<50||song.role!=='all')return ''
+ const log=read('days',{}),fresh=!log[day]
+ if(fresh||points>log[day].score)log[day]={score:points,date:new Date().toLocaleDateString()}
+ if(!save('days',log))return ''
+ return '<p class="accent">Day '+day+' complete · '+Object.keys(log).length+' / 31 days</p>'
+}
+for(let k=40;k<=62;k++)$('key').add(new Option(midi(k),k))
+$('key').value=prefs.key
+$('key').onchange=()=>{prefs.key=+$('key').value;save('prefs',prefs);audio();tone(hz(0),ctx.currentTime,.8,.19)}
+for(const s of songs){
+ const b=document.createElement('button')
+ b.className='song';b.innerHTML='<canvas aria-hidden="true"></canvas><span class="check">'+icon('check')+'</span><strong>'+s.name+'</strong><div class="between">'+level(s.level)+'<span>'+fmt(Math.round(s.duration))+'</span></div>'
+ b.onclick=()=>{choose(s);if(innerWidth<1021)window.scrollTo({top:0,behavior:'smooth'})}
+ $('songs').append(b);landscape(b.firstChild,s.id,false)
+}
+function notice(t=''){$('notice').hidden=!t;$('notice').textContent=t}
+function choose(s,selected=s.id===6?16:null){
+ if(run||busy)return
+ day=selected
+ $('role').value='all'
+ contour=s.id===6||read('contour',false)
+ refresh(s)
+}
+$('rate').onchange=$('role').onchange=()=>refresh(songs[song.id])
+$('trace').onclick=$('bars').onclick=e=>{
+ contour=e.currentTarget.id==='trace';save('contour',contour);setupView();draw(0)
+}
+function refresh(source){
+ if(run||busy)return
+ const s=song=arrange(source,+$('rate').value,$('role').value)
+ setupView();notice()
+ $('kicker').textContent=(day?'Day '+String(day).padStart(2,'0')+' / 31':'Svara challenge')+(s.id===6?' · Sargam duet':'')+(s.ranked?'':' · Practice')
+ $('title').textContent=s.name
+ $('meta').innerHTML=level(s.level)+'<span>'+s.raga+'</span><span>'+icon('beat')+Math.round(s.bpm*s.rate)+' BPM</span><span>'+icon('time')+fmt(Math.round(s.duration))+'</span>'
+ for(let b of $('songs').children)b.setAttribute('aria-pressed',b===$('songs').children[s.id])
+ if(!s.ranked)notice('Practice · '+s.scored.length+' scored notes. Play the full chart at 1× for public ranking.')
+ landscape($('scene'),s.id,true);draw(0)
+}
+function draw(t){
+ const el=$('lane'),c=el.getContext('2d'),w=el.clientWidth,h=el.clientHeight,d=Math.min(devicePixelRatio||1,2)
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
+ const current=song.timeline.find(n=>n.t+n.d>t)||song.timeline.at(-1)
+ cues(t,current)
+ if(contour||current.free){
+  const ln=(a,b,e,f,color,l=1)=>{c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.strokeStyle=color;c.lineWidth=l;c.stroke()}
+  const circle=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+  drawContour(c,w,h,t,current,ln,circle);return
+ }
+ const {notes,step,scale}=song,small=w<650,left=small?36:60,head=small?Math.min(.27*w,114):w*.19,unit=clamp(w/16,48,93),speed=unit/(song.id===6?.1/song.rate:step)
+ const low=Math.min(0,...notes.map(n=>n.semi)),high=Math.max(12,...notes.map(n=>n.semi)),gap=(h-48)/(high-low),y=p=>h-24-(p-low)*gap
+ const line=(x,y,x2,y2,color,width=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ const dot=(x,y,r,fill)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=fill;c.fill()}
+ c.font='500 '+(gap<12?11:13)+'px system-ui';c.textAlign='center';c.textBaseline='middle'
+ for(let j=-1;j<=1;j++)for(const [key,v] of Object.entries(scale)){
+  let p=v+12*j;if(p<low||p>high)continue
+  c.fillStyle='#9e9eb3';c.fillText((song.id===6&&key==='R'?'Re':names[key])+(j<0?'̣':j>0?'̇':''),left*.5+2,y(p))
+  line(left,y(p),w,y(p),'#ffffff12')
+ }
+ c.save();c.beginPath();c.rect(left,0,w,h);c.clip()
+ for(let i=Math.floor((t-head/speed)/step);i<(t+w/speed)/step;i++){
+  let x=head+(i*step-t)*speed;c.setLineDash(i%song.cycle?[3,6]:[])
+  line(x,6,x,h-6,i%song.cycle?'#ffffff13':'#ffffff26')
+ }
+ c.setLineDash([])
+ const active=run&&t>=0,bar=clamp(gap*1.95,19,30)
+ c.font='bold '+(bar<23?12:14)+'px system-ui'
+ for(let [id,n] of notes.entries()){
+  let x=head+(n.t-t)*speed,l=n.d*speed-(small?5:8),b=y(n.semi)
+  if(x>w||x+l<left-5)continue
+  let hit=active&&t>=n.t&&t<n.t+n.d,prev=active&&t>=n.t+n.d
+  c.beginPath();c.roundRect(x+3,b-bar/2,l,bar,7)
+  c.shadowColor=hit?'#68ffe6a0':'#52f1de45';c.shadowBlur=prev?0:hit?18:8
+  c.fillStyle=prev?(run.results.find(v=>v.index===id)?.total>=65?'#357971':'#454559'):hit?'#fff':colors[n.side];c.fill();c.shadowBlur=0
+  c.fillStyle=prev?'#eeeeff':'#0e373c';c.fillText(n.label,x+3+l/2,b+.7)
+ }
+ if(run){
+  let last=null;c.lineCap='round'
+  for(let f of run.frames){
+   if(f.t<t-head/speed-.2||f.t>t+.02)continue
+   if(f.p===null){last=null;continue}
+   let x=head+(f.t-t)*speed,b=clamp(y(f.p),6,h-6)
+   if(last&&x-last.x<.14*speed)line(last.x,last.b,x,b,'#ff8565',3.5)
+   last={x,b}
+  }
+ }
+ c.shadowColor='#ff805f';c.shadowBlur=9
+ line(head,7,head,h-7,'#ff8864',2)
+ c.beginPath();c.moveTo(head-6,2);c.lineTo(head+6,2);c.lineTo(head,11);c.fillStyle='#ff956b';c.fill()
+ const f=run?.frames.at(-1),val=run?.sing?f?.p:notes.find(n=>t<n.t+n.d)?.semi
+ if(val!=null){
+  const v=clamp(y(val),10,h-10);dot(head,v,12,'#ff7d5e44');dot(head,v,8,'#fff6ec');dot(head,v,5.5,'#ff805f')
+ }
+ c.restore()
+}
+function audio(){
+ ctx??=new (window.AudioContext||window.webkitAudioContext)()
+ if(ctx.state!=='running')return ctx.resume()
+}
+let sources=new Set()
+function tone(f,when,length,volume,percussion=false,endHz=null){
+ if(!volume||length<.015)return
+ const out=ctx.createGain(),start=Math.max(when,ctx.currentTime)
+ out.gain.setValueAtTime(.0001,start);out.gain.exponentialRampToValueAtTime(volume,start+Math.min(.018,length/4))
+ out.gain.exponentialRampToValueAtTime(volume*(percussion?.03:.65),start+length*.78)
+ out.gain.exponentialRampToValueAtTime(.0001,start+length)
+ out.connect(ctx.destination)
+ for(let [harm,vol] of (percussion?[[1,1]]:[[1,1],[2,.18],[3,.1],[4,.035]])){
+  let osc=ctx.createOscillator(),g=ctx.createGain()
+  osc.frequency.value=f*harm;if(endHz)osc.frequency.exponentialRampToValueAtTime(endHz*harm,start+length);if(percussion)osc.frequency.exponentialRampToValueAtTime(f*.52,start+length)
+  g.gain.value=vol;osc.connect(g).connect(out);osc.start(start);osc.stop(start+length+.005);sources.add(osc)
+  osc.onended=()=>{sources.delete(osc);osc.disconnect();g.disconnect()}
+ }
+}
+function silence(){for(let osc of sources)try{osc.stop()}catch{}sources.clear()}
+function schedule(r,t){
+ const {timeline:notes,step,cycle,duration}=song
+ while(r.next<notes.length&&notes[r.next].t<t+.3){
+  const n=notes[r.next++],dt=Math.max(t,n.t)
+  if(!r.clipAudio||r.blocked||!clip||dt*song.rate<shift||dt*song.rate-shift>=video.duration)tone(hz(pitchAt(n,dt)),r.zero+dt,n.d-(dt-n.t)-(n.free?0:Math.min(.025,n.d*.12)),r.sing&&song.scored.includes(n)?.00175*prefs.guide:.15,false,n.free?hz(n.end):null)
+ }
+ while(r.beat*step<t+.3&&r.beat*step<duration){
+  let k=r.beat++,accent=k%cycle===0
+  if(k*step<t-.06)continue
+  tone(k<0?980:accent?235:550,r.zero+k*step,accent?.14:.08,k<0?.13:(accent?.003:.0017)*prefs.beat,true)
+  if(k===-4)tone(hz(notes[0].semi),r.zero+k*step,step*1.58,.105)
+ }
+}
+// A normalized difference function on downsampled mono audio with fractional lag refinement.
+const down=new Float32Array(1024),diff=new Float32Array(250),samples=new Float32Array(4096),spectrum=new Float32Array(2048)
+function detect(a,sr){
+ let skip=Math.max(1,Math.round(sr/12000)),rate=sr/skip,size=Math.min(1024,Math.floor(a.length/skip),Math.round(.054*rate)),sum=0
+ for(let i=0;i<size;i++){let v=0;for(let j=0;j<skip;j++)v+=a[a.length-(i+1)*skip+j];v/=skip;down[i]=v;sum+=v*v}
+ let rms=Math.sqrt(sum/size)
+ if(rms<.004)return {rms,f:0}
+ let maxLag=Math.min(248,Math.floor(rate/65),Math.floor(size*.47)),minLag=Math.max(2,Math.floor(rate/1050)),len=size-maxLag,cum=0,best=0
+ diff[0]=1
+ for(let lag=1;lag<=maxLag;lag++){
+  let v=0
+  for(let j=0;j<len;j++){let e=down[j]-down[j+lag];v+=e*e}
+  cum+=v;diff[lag]=cum?v*lag/cum:1
+  if(lag>minLag&&diff[lag-1]<.16&&diff[lag]>diff[lag-1]){best=lag-1;break}
+ }
+ if(!best){for(let j=minLag;j<maxLag;j++)if(diff[j]<.26&&(!best||diff[j]<diff[best]))best=j}
+ if(!best)return {rms,f:0}
+ let u=diff[best-1],v=diff[best],w=diff[best+1],lag=best+clamp((u-w)/(2*(u+w-2*v)||1),-.5,.5)
+ return {rms,f:rate/lag}
+}
+const edges=[90,390,620,940,1300,1750,2250,3000,4300,7200]
+function signature(){
+ analyser.getFloatFrequencyData(spectrum)
+ let bins=[]
+ for(let j=1;j<edges.length;j++){
+  let m=-100
+  for(let i=Math.ceil(edges[j-1]*4096/ctx.sampleRate);i<edges[j]*4096/ctx.sampleRate&&i<spectrum.length;i++)m=Math.max(m,spectrum[i])
+  bins.push(m)
+ }
+ let peak=Math.max(...bins)
+ return bins.map(x=>clamp(1+(x-peak)/50))
+}
+function nearest(p){
+ if(p==null)return '–'
+ let best=Infinity,note=''
+ for(let j=-3;j<=3;j++)for(let [letter,v] of Object.entries(song.scale)){
+  let err=Math.abs(p-v-12*j)
+  if(err<best){best=err;note=(song.id===6&&letter==='R'?'Re':names[letter])+(j>0?'̇':j<0?'̣':'')}
+ }
+ return note
+}
+let templates=read('templates',{})
+function avgSignature(arr){return edges.slice(1).map((_,i)=>mean(arr.map(f=>f.spec[i])))}
+function pronunciation(n,body,attack){
+ if(!body.length)return 0
+ const v=avgSignature(body),h=attack.length?avgSignature(attack):v
+ const trained=templates[n.letter==='R'&&n.label?.startsWith('Re')?'Re':n.letter]
+ if(trained){
+  const distances=Object.entries(templates).map(([letter,a])=>[letter,Math.sqrt(mean(a.v.map((x,j)=>.6*(x-v[j])**2+.4*(a.h[j]-h[j])**2)))])
+  let own=distances.find(d=>templates[d[0]]===trained)[1],min=Math.min(...distances.map(d=>d[1]))
+  return clamp(1.18-1.95*own-2*Math.max(0,own-min))
+ }
+ // Ri and Ni use a close front vowel. Other syllables use the open vowel.
+ let front=n.letter==='R'||n.letter==='N',nasal=n.letter==='M'||n.letter==='N'
+ let vowel=front?clamp(.5+v[0]+v[6]*.6-v[2]*.8-v[3]*.55):clamp(.3+Math.max(v[1],v[2])*.7+Math.max(v[3],v[4])*.55-v[0]*.35)
+ let onset=n.letter==='S'?clamp(.28+h[8]+(h[8]-v[8])*1.7):nasal?clamp(.42+h[0]-.8*h[2]):clamp(.28+Math.abs(h[3]-v[3])*2+h[5]*.65)
+ return .65*vowel+.35*onset
+}
+function grade(x){return x>=97?'S':x>=90?'A':x>=80?'B':x>=70?'C':x>=60?'D':'F'}
+const total=a=>Math.round(a.reduce((s,x,i)=>s+x*weights[i],0)*1000)
+function evaluate(n,frames){
+ const window=frames.filter(x=>x.t>=n.t-Math.min(.145,n.d*.48)&&x.t<n.t+n.d)
+ const all=window.filter(x=>x.t>=n.t+Math.min(.055,n.d*.18)&&x.t<n.t+n.d-Math.min(.035,n.d*.12))
+ const voiced=all.filter(x=>x.p!=null)
+ if(!voiced.length)return [0,0,0,0]
+ const errors=voiced.map(x=>100*(x.p-n.semi)),coverage=clamp(voiced.length/Math.max(1,all.length*.82))*clamp(voiced.length/Math.max(3,n.d*13))
+ let pitch=mean(errors.map(e=>clamp((115-Math.abs(e))/95)))
+ let center=mean(errors),spread=Math.sqrt(mean(errors.map(e=>Math.min(180,Math.abs(e-center))**2)))
+ let stable=clamp((78-spread)/64)
+ let near=window.filter(x=>x.t<n.t+Math.min(.24,n.d*.68)&&x.on)
+ let timing=near.length?Math.max(...near.map(x=>clamp((Math.min(.235,n.d*.72)-Math.abs(x.t-n.t))/Math.min(.18,n.d*.46)))):.15
+ let syllable=pronunciation(n,voiced,window.filter(f=>f.t>=n.t-.045&&f.t<n.t+Math.min(.105,n.d*.7)&&f.rms>.004))
+ return [pitch,timing,stable,syllable].map(v=>Math.round(v*coverage*100))
+}
+function hear(r,t){
+ if(t-r.lastSample<.009)return
+ r.lastSample=t
+ analyser.getFloatTimeDomainData(samples)
+ let {f,rms}=detect(samples,ctx.sampleRate),p=f?12*Math.log2(f/hz(0)):null
+ let spec=signature(),prev=r.frames.at(-1),old=r.frames.at(-3)
+ let on=p!=null&&(!prev||prev.p==null||rms>prev.rms*1.45||old&&old.p!=null&&Math.abs(old.p-p)>.65&&Math.abs(prev.p-p)<.55)
+ if(song.id===6&&p!=null&&prev?.p!=null&&Math.abs(prev.p-p)>.65)on=true
+ if(rms>.007&&prev&&spec[8]>prev.spec[8]+.24)on=true
+ r.frames.push({p,t,f,rms,spec,on})
+}
+const online=location.protocol.startsWith('http')&&!location.hostname.endsWith('.github.io')
+async function api(id,data){
+ if(!online)throw Error('Local file')
+ let res=await fetch('/api/scores?song='+id,{method:data?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(7000),...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,key:device})}:{})})
+ if(!res.ok)throw Error('Board unavailable')
+ return res.json()
+}
+function release(){
+ stream?.getTracks().forEach(t=>t.stop());stream=null;input?.disconnect();input=null;analyser=null
+}
+async function mic(ticket){
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Open the live game in Chrome or Safari over HTTPS to use your microphone.')
+ const source=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,autoGainControl:false,echoCancellation:true,noiseSuppression:false}})
+ if(ticket!==epoch){source.getTracks().forEach(t=>t.stop());return false}
+ stream=source;input=ctx.createMediaStreamSource(source);analyser=ctx.createAnalyser();analyser.fftSize=4096;analyser.smoothingTimeConstant=.18;input.connect(analyser)
+ source.getAudioTracks()[0].onended=()=>{if(stream===source){reset();notice('Microphone disconnected. Reconnect it and start again.')}}
+ return true
+}
+function micError(e){
+ return e.name==='NotAllowedError'?'Microphone access is off. Allow the microphone in your browser’s site settings, then tap Start singing. You can still listen.':e.name==='NotFoundError'?'No microphone found. Connect a microphone or use Listen to practice.':e.name==='Error'?e.message:'Could not open audio. Close other recording apps and try again in a browser.'
+}
+function ready(b){
+ busy=b;for(const id of ['start','listen','key','config','leader','help','calendar','rate','role','film','bars','trace'])$(id).disabled=b
+}
+function screen(active){
+ for(let id of ['intro','library','legend','tools'])$(id).hidden=active
+ for(let id of ['playhead','performance','pitch'])$(id).hidden=!active
+ document.body.classList.toggle('playing',active)
+ for(let id of ['config','leader','help','calendar'])$(id).disabled=active
+ $('screenFilm').hidden=!(active&&clip&&song.id===6)
+ video.pause()
+ if(active){
+  if(!$('screenFilm').hidden){
+   video.currentTime=0;video.playbackRate=song.rate;video.muted=!originalSound;run.clipAudio=originalSound
+  }
+  $('stats').hidden=$('liveMetrics').hidden=!run.sing
+  $('now').textContent=song.name;$('mode').textContent=run.sing?'Live challenge':'Listen mode'
+  $('voice').parentElement.hidden=!run.sing
+  $('pause').innerHTML=icon('pause')+'Pause';$('elapsed').textContent='0:00 / '+fmt(Math.round(song.duration))
+  $('progress').style.width='0';$('voice').textContent='–';$('feedback').textContent='';$('target').textContent='–'
+  $('score').textContent='0';$('combo').textContent='0×';$('grade').textContent='–'
+  $('liveMetrics').innerHTML=meters(null);window.scrollTo(0,0)
+ }
+}
+function meters(a){return metrics.map((m,i)=>'<div><div class="between"><span>'+m+(i===3?' *':'')+'</span><b>'+(a?grade(a[i])+' · '+a[i]+'%':'–')+'</b></div><div class="meter"><div style="width:'+(a?a[i]:0)+'%"></div></div></div>').join('')}
+function reset(){
+ clearInterval(run?.timer);epoch++;run=null;silence();release();ready(false);screen(false);$('count').hidden=true;notice();draw(0)
+}
+async function begin(sing){
+ if(busy)return
+ $('modal').close();notice();silence();ready(true)
+ const ticket=++epoch
+ try{
+  await audio()
+  if(sing&&!stream){notice('Allow microphone access to sing. Your audio stays on this device.');if(!await mic(ticket))return}
+  if(ticket!==epoch)return
+  if(stream)stream.getAudioTracks()[0].enabled=true
+  ready(false);notice()
+  let r=run={sing,zero:ctx.currentTime+song.step*4+.12,next:0,beat:-4,frames:[],results:[],lastSample:-10,combo:0,max:0,perfect:0,sums:[0,0,0,0],lastHit:-9,pause:null,session:null}
+  if(sing&&online&&song.ranked)api(song.id,{action:'start'}).then(v=>r.session=v).catch(()=>{})
+  screen(true);r.timer=setInterval(()=>tick(r),16);loop(r)
+ }catch(e){if(ticket===epoch){reset();notice(micError(e))}}
+}
+function judge(r,t){
+ let n=song.scored[r.results.length],vals=evaluate(n,r.frames),points=total(vals)/1000
+ r.results.push({vals,total:points,index:n.index})
+ let i=r.results.length
+ r.averages=r.sums.map((x,j)=>Math.round((r.sums[j]+=vals[j])/i))
+ const pitches=r.frames.filter(f=>f.t>=n.t+Math.min(.05,n.d*.18)&&f.t<n.t+n.d-Math.min(.035,n.d*.12)&&f.p!=null).map(f=>f.p).sort((a,b)=>a-b)
+ const median=pitches.length?pitches[Math.floor(pitches.length/2)]:null
+ Object.assign(r.results.at(-1),{heard:nearest(median),cents:median==null?null:Math.round((median-n.semi)*100)})
+ let hit=points>=65&&vals[0]>=52,perfect=points>=90&&vals[0]>=90&&vals[3]>=55
+ r.combo=hit?r.combo+1:0;r.max=Math.max(r.max,r.combo)
+ if(perfect)r.perfect++
+ r.verdict=perfect?'Perfect!':hit?points>80?'Great!':'Good':vals[0]?'Keep going':'Miss'
+ r.lastHit=t
+ $('score').textContent=Math.round(total(r.averages)*i/song.scored.length).toLocaleString()
+ $('grade').textContent=grade(total(r.averages)/1000);$('combo').textContent=r.combo+'×'
+ $('liveMetrics').innerHTML=meters(r.averages)
+ 
+}
+// Scoring and scheduling run independently of display refresh.
+function tick(r){
+ if(run!==r||r.pause!==null)return
+ const clock=ctx.currentTime-r.zero,t=clock-(r.sing?prefs.offset/1000:0),{duration,step,scored:notes}=song
+ syncVideo(clock)
+ schedule(r,clock)
+ if(r.sing){
+  hear(r,t)
+  while(r.results.length<notes.length&&t>=notes[r.results.length].t+notes[r.results.length].d-1e-6)judge(r,t)
+ }
+ if(t>=duration-1e-7){
+  reset()
+  if(r.sing)results(r)
+  else if(song.id===6)recap()
+  else notice('Preview complete. Put on headphones and tap Start singing to try it.')
+  return
+ }
+}
+function loop(r){
+ if(run!==r||r.pause!==null)return
+ const t=ctx.currentTime-r.zero-(r.sing?prefs.offset/1000:0),{duration,step,timeline:notes}=song
+ let n=notes.find(n=>n.t+n.d>t)||notes.at(-1)
+ const f=r.frames.at(-1),cents=f?.p==null?null:Math.round((f.p-pitchAt(n,t))*100)
+ $('count').hidden=t>=0;$('count').textContent=Math.min(4,Math.ceil(-t/step))
+ $('target').textContent=(n.free?nearest(pitchAt(n,t)):n.label)+' · '+Math.round(hz(pitchAt(n,t)))+' Hz'
+ $('voice').textContent=cents===null?'–':nearest(f.p)+' · '+Math.round(f.f)+' Hz'
+ $('feedback').textContent=!r.sing?'Sa = '+midi(prefs.key):t<0?'Get ready':!n.free&&!song.scored.includes(n)?'Listen':cents===null?(t-r.lastHit<.45?r.verdict:'Sing '+n.label):Math.abs(cents)<23?'In tune!':(cents>0?'+':'')+cents+'¢ '+(cents>0?'sharp':'flat')
+ if(r.sing&&t-r.lastHit<.39&&t>=0){$('mode').textContent=r.verdict;$('mode').style.color='#84f4db'}else{$('mode').textContent=r.sing?'Live challenge':'Listen mode';$('mode').style.color=''}
+ $('progress').style.width=clamp(t/duration)*100+'%'
+ $('elapsed').textContent=fmt(Math.max(0,t))+' / '+fmt(Math.round(duration))
+ draw(t);r.raf=requestAnimationFrame(()=>loop(r))
+}
+function pause(){
+ let r=run;if(!r)return
+ if(r.pause===null){
+  video.pause();r.pause=ctx.currentTime-r.zero;cancelAnimationFrame(r.raf);silence()
+  if(stream)stream.getAudioTracks()[0].enabled=false
+  $('pause').innerHTML=icon('play')+'Resume';$('count').hidden=false;$('count').textContent='Paused'
+ }else{
+  audio();if(stream)stream.getAudioTracks()[0].enabled=true
+  r.zero=ctx.currentTime-r.pause;r.next=song.timeline.findIndex(n=>n.t+n.d>r.pause)
+  if(r.next<0)r.next=song.timeline.length
+  r.beat=Math.ceil(r.pause/song.step);r.pause=null;$('pause').innerHTML=icon('pause')+'Pause';loop(r)
+ }
+}
+$('start').onclick=()=>begin(true);$('listen').onclick=()=>begin(false)
+$('restart').onclick=()=>{const s=run.sing;clearInterval(run.timer);run=null;begin(s)}
+$('stop').onclick=reset;$('pause').onclick=pause
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&run.pause===null)pause();if(document.hidden&&training)$('modal').close()})
+window.addEventListener('pagehide',()=>{reset();$('modal').close()})
+document.addEventListener('keydown',e=>{if(run&&e.key==='Escape')reset();if(run&&e.code==='Space'&&e.target===document.body){e.preventDefault();pause()}})
+const modal=$('modal')
+function popup(title,content){
+ modal.innerHTML='<div class="between"><h2>'+title+'</h2><button class="icon" aria-label="Close" id="close">'+icon('close')+'</button></div>'+content
+ if(!modal.open)modal.showModal()
+ $('close').onclick=()=>modal.close();modal.scrollTop=0
+}
+modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}}
+function results(r){
+ const a=r.averages,points=total(a),id=song.id,history=read('history'+id,[])
+ const entry={score:points,date:new Date().toLocaleDateString(),key:midi(prefs.key)}
+ const completed=recordDay(r,points)
+ if(!song.ranked)entry.key+=' · '+song.rate+'× '+song.role
+ const saved=save('history'+id,[entry,...history].sort((a,b)=>b.score-a.score).slice(0,20))
+ const tips=['Pick a comfortable Sa and listen to the first note before singing.','Start each syllable as it reaches the playhead.','Hold a steady vowel through each long bar.','Sing each note name clearly. Try the voice samples in Settings.']
+ const eligible=r.session&&a[0]&&points>=1000
+ popup('Performance','<div class="mid"><div class="tiny">'+song.name+' · Sa '+midi(prefs.key)+'</div><div class="big">'+grade(points/1000)+'</div><b>'+points.toLocaleString()+' / 100,000</b><p>'+r.perfect+' perfect · '+r.max+'× best combo · '+song.scored.length+' scored notes</p>'+(song.id===6?'<p class="tiny">148 svaras · '+(10*song.rate).toFixed(1)+'/s peak · 17 ST span<br>114 cyan · 34 pink · Unison counted once</p>':'')+completed+'</div>'+meters(a)+'<p class="tiny">* Pronunciation is an acoustic estimate. '+(saved?'Saved on this device.':'Device history unavailable.')+'</p><p>'+(points>=97000?'Beautiful control. Try the next challenge!':tips[a.indexOf(Math.min(...a))])+'</p><details id="review"><summary>Review sung notes</summary><div class="transcript"><div><b>Target</b><b>Sung</b><b>Cents</b><b>Grade</b></div>'+r.results.map((v,i)=>'<div><span>'+song.notes[v.index].label+'</span><span>'+v.heard+'</span><span>'+(v.cents===null?'–':(v.cents>0?'+':'')+v.cents)+'</span><span>'+grade(v.total)+'</span></div>').join('')+'</div><button class="secondary full" id="export">Save transcription CSV</button></details><div id="postarea" class="mid">'+(eligible?'<p class="tiny">Share your best score publicly as <b>'+r.session.alias+'</b>. No audio is shared.</p><button class="primary full" id="post">'+icon('cup')+'Post score</button>':'<p class="tiny">'+(r.session?'Score at least 1,000 with some pitch accuracy to post.':'Public scoring was unavailable for this run.')+'</p>')+'</div><div class="end"><button class="secondary" id="again">'+icon('restart')+'Retry</button><button class="secondary" id="rank">Leaderboard</button></div>')
+ if(day){
+  const next=document.createElement('button');next.className='secondary full';next.style.marginTop='12px';next.textContent=completed&&day<31?'Next · Day '+(day+1):'Challenge calendar'
+  next.onclick=()=>calendar(completed&&day<31?day+1:day)
+  modal.append(next)
+ }
+ if(!song.ranked)$('postarea').innerHTML='<p class="tiny">Practice run · Public scores require the full chart at 1×.</p>'
+ $('export').onclick=()=>{
+  const lines=['Seconds,Duration,Target,Target Hz,Nearest sung svara,Median cents,Pitch,Rhythm,Intonation,Pronunciation estimate,Grade']
+  r.results.forEach((v,i)=>{let n=song.notes[v.index];lines.push([n.t.toFixed(3),n.d.toFixed(3),n.label,hz(n.semi).toFixed(2),v.heard,v.cents,...v.vals,grade(v.total)].join(','))})
+  const a=document.createElement('a');a.download=song.name.replaceAll(' ','-')+'.csv';a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ $('again').onclick=()=>begin(true);$('rank').onclick=()=>board(id,!online)
+ if(!online&&song.ranked)$('postarea').innerHTML='<p class="tiny"><a href="https://svara-beat.satguna.chatgpt.site" target="_blank" rel="noopener">Play online</a> to compete on public boards.</p>'
+ if(eligible)$('post').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent='Posting…'
+  try{
+   const d=await api(id,{action:'post',token:r.session.token,metrics:a})
+   if(b.isConnected)$('postarea').innerHTML='<p class="accent">Posted as '+d.alias+' · Best '+d.best.toLocaleString()+'</p>'
+  }catch{b.textContent='Could not post · Retry';b.disabled=false}
+ }
+}
+async function board(id,local=false){
+ popup('Leaderboard','<div class="select full" style="margin-top:14px"><select id="which" aria-label="Leaderboard song" style="width:100%">'+songs.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')+'</select>'+icon('down')+'</div><div class="tabs"><button id="global" class="'+(!local?'active':'')+'">Public</button><button id="mine" class="'+(local?'active':'')+'">My scores</button></div><div id="list" role="status">Loading…</div><p class="tiny">'+(local?'Top 20 performances saved in this browser.':'Top 20 public scores · One best per browser and song. Scores are calculated on players’ devices.')+'</p>')
+ $('which').value=id;$('which').onchange=e=>board(+e.target.value,local);$('global').onclick=()=>board(id);$('mine').onclick=()=>board(id,true)
+ const list=$('list')
+ try{
+  const rows=local?read('history'+id,[]):await api(id)
+  list.textContent=rows.length?'':local?'No performances yet. Finish a challenge to save your score.':'No scores posted yet. Be the first to sing '+songs[id].name+'!'
+  rows.forEach((r,j)=>{
+   let el=document.createElement('div');el.className='boardrow'
+   for(let [tag,v] of [['span',j+1],['span',local?r.date+' · '+r.key:r.alias],['strong',grade(r.score/1000)],['b',r.score.toLocaleString()]]){let cell=document.createElement(tag);cell.textContent=v;el.append(cell)}
+   list.append(el)
+  })
+ }catch{list.textContent=online?'Could not reach the public board. Try again or view My scores.':'Open the hosted game to see public scores.'}
+}
+$('leader').onclick=()=>board(song.id,!online)
+$('help').onclick=()=>popup('How to play','<p><b>1. Choose a song.</b> Listen to the melody first. Set Sa to your comfortable base note. The number next to the key is the octave.</p><p><b>2. Wear headphones.</b> Tap Start singing and allow the microphone. You’ll hear the opening pitch and four beats. Sing Sa, Ri (Re in Bilawal), Ga, Ma, Pa, Dha or Ni at the playhead. A dot above means the higher octave, a dot below means lower.</p><p><b>3. Follow your orange marker.</b> Raise your pitch if it’s below the target. A semitone equals 100 cents. Hold through the whole bar.</p><p><b>Day 16 · London Thumakda.</b> Try 0.5× first. Read the syllables below the chart. Follow pink or cyan and join the shared phrases. The counter advances through 148 targets, including unison once under cyan. The closing glide and chorus allow free singing. The chart approximates the dev247.dhun performance. Tap the video camera to sync your own local copy.</p><p><b>Pitch 50%</b> measures closeness to the target. <b>Rhythm 20%</b> measures syllable or note starts. <b>Intonation 20%</b> rewards a steady pitch within each note. <b>Pronunciation 10%</b> estimates vowel and attack similarity from sound. It cannot verify diction. Missing part of a note lowers all four scores.</p><p><b>Combos</b> count consecutive hits of 65% or more with at least 52% pitch. Each note carries equal weight. Grades start at S 97%, A 90%, B 80%, C 70%, D 60% and F below.</p><p class="tiny">The six original challenges are short, fixed-tempo Carnatic geetam studies with equal-tempered targets and simplified ornamentation. Based on <a href="https://breathemusicacademy.com/wp-content/uploads/2025/03/Level5-GeethamsSwarajathis.pdf" target="_blank" rel="noopener">Breathe Music Academy notation</a> and <a href="https://www.karnatik.com/geetams.shtml" target="_blank" rel="noopener">karnATik</a>.</p>')
+let training=false
+function settings(){
+ popup('Settings','<p>Wear headphones to keep the backing track out of your microphone.</p>'+[['guide','Guide melody',100,'%'],['beat','Beat volume',100,'%'],['offset','Mic delay',350,' ms']].map(([key,label,max,unit])=>'<label class="setting">'+label+' <output id="o'+key+'">'+prefs[key]+unit+'</output><input type="range" aria-label="'+label+'" min="0" max="'+max+'" value="'+prefs[key]+'" id="'+key+'"></label>').join('')+'<p class="tiny">If your voice consistently registers late, increase the mic delay. Listen mode always plays the melody.</p><button class="secondary" id="playSa">'+icon('play')+'Hear Sa · '+midi(prefs.key)+'</button><p><b>Pronunciation samples</b></p><p class="tiny">Optional. Match the syllables to your voice. Only spectral averages stay in this browser. '+Object.keys(templates).length+' of 8 saved.</p><div class="row" style="gap:12px"><button class="primary" id="train">Sing samples</button><button class="secondary" id="erase">Clear samples</button></div><p class="tiny">Live audio never leaves the device. Online challenges use a random browser ID for ranking. Only scores you choose to post appear publicly.</p>'+(online?'<a class="tiny" href="/SvaraBeat.html" download>Save offline HTML</a>':''))
+ for(let k of ['guide','beat','offset'])$(k).oninput=e=>{prefs[k]=+e.target.value;$('o'+k).value=prefs[k]+(k==='offset'?' ms':'%');save('prefs',prefs)}
+ $('playSa').onclick=()=>{audio();tone(hz(0),ctx.currentTime,.9,.16)}
+ $('erase').onclick=()=>{templates={};save('templates',templates);settings()}
+ $('train').onclick=()=>trainingPage(0)
+}
+$('config').onclick=settings
+function trainingPage(i){
+ const k=Object.keys(names).concat('Re')[i]
+ if(!k){training=false;release();settings();return}
+ training=true
+ popup('Voice samples','<div class="mid"><p>Sample '+(i+1)+' of 8</p><div class="big">'+(names[k]||'Re')+'</div><p>Tap Record, then sing the syllable clearly for about a second at a comfortable pitch.</p><button id="record" class="primary">'+icon('mic')+'Record '+names[k]+'</button><p id="msg" role="status"></p><button class="secondary" id="next">Skip</button></div>')
+ $('next').onclick=()=>trainingPage(i+1)
+ $('record').onclick=async()=>{
+  const ticket=++epoch,b=$('record'),msg=$('msg');b.disabled=$('next').disabled=true
+  try{
+   await audio();if(!stream&&!await mic(ticket))return
+   if(ticket!==epoch)return
+   const frames=[],start=ctx.currentTime;msg.textContent='Sing now…'
+   function sample(){
+    if(ticket!==epoch||!training||!analyser)return
+    analyser.getFloatTimeDomainData(samples);let {rms,f}=detect(samples,ctx.sampleRate)
+    if(rms>.006)frames.push({f,spec:signature()})
+    if(ctx.currentTime-start<1.85){setTimeout(sample,23);return}
+    const body=frames.filter(f=>f.f)
+    if(body.length<10){msg.textContent='Too little voiced sound. Try again.';b.disabled=$('next').disabled=false;return}
+    templates[k]={v:avgSignature(body),h:avgSignature(frames.slice(0,6))};save('templates',templates)
+    trainingPage(i+1)
+   }
+   sample()
+  }catch(e){msg.textContent=micError(e);b.disabled=$('next').disabled=false}
+ }
+}
+modal.addEventListener('close',()=>{if(training){training=false;epoch++;release()}})
+let resizeTimer
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{landscape($('scene'),song.id,true);if(!run||run.pause!==null)draw(run?.pause||0)},90)})
+choose(song)
+</script></body></html>
