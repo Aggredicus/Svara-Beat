@@ -33,10 +33,10 @@ const engine = (function factory(){
   const a=d[k-1],b=d[k],c=d[k+1],den=a-2*b+c,delta=den?clamp(.5*(a-c)/den,-.5,.5):0;
   return {hz:rate/(k+delta),confidence:clamp(1-b,0,1),rms};
  }
- function analyze(samples,sr,sa,onProgress=()=>{}){
+ function analyze(samples,sr,sa,onProgress=()=>{},detector=detect){
   if(!finite(sr)||sr<8000||sr>192000||!finite(sa)||sa<55||sa>880||!samples.length||samples.length/sr>300)throw Error("Audio must be 0–300 seconds at a supported sample rate");
   const duration=samples.length/sr,hop=Math.max(1,Math.round(sr*.025)),win=Math.round(sr*.075),buffer=new Float32Array(win),raw=[];
-  for(let i=0;i<samples.length;i+=hop){buffer.fill(0);let begin=i-Math.floor(win/2),a=Math.max(0,begin),b=Math.min(samples.length,begin+win);buffer.set(samples.subarray(a,b),a-begin);let r=detect(buffer,sr),p=cents(r.hz,sa);raw.push({t:i/sr,p:p===null||Math.abs(p)>4800?null:p,confidence:r.confidence});if(raw.length%100===0)onProgress(i/samples.length)}
+  for(let i=0;i<samples.length;i+=hop){buffer.fill(0);let begin=i-Math.floor(win/2),a=Math.max(0,begin),b=Math.min(samples.length,begin+win);buffer.set(samples.subarray(a,b),a-begin);let r=detector(buffer,sr),p=cents(r.hz,sa);raw.push({t:i/sr,p:p===null||Math.abs(p)>4800?null:p,confidence:r.confidence});if(raw.length%100===0)onProgress(i/samples.length)}
   raw.push({...raw.at(-1),t:duration});onProgress(1);
   return validate({format:"STF",version:"0.1",title:"Local transcription",tonicHz:sa,duration,paths:[simplify(raw)],raw,provenance:{kind:"automatic-local",rights:"private/unreviewed"}});
  }
