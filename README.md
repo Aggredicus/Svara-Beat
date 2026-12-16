@@ -1,6 +1,6 @@
 # Svara Beat
 
-[Play Svara Beat](https://svara-beat.satguna.chatgpt.site/) · [Save the standalone HTML](https://svara-beat.satguna.chatgpt.site/SvaraBeat.html)
+[Play Svara Beat on GitHub Pages](https://aggredicus.github.io/Svara-Beat/) · [Standalone HTML](https://github.com/Aggredicus/Svara-Beat/raw/refs/heads/main/index.html)
 
 A microphone rhythm game for learning Indian solfège. Pick a comfortable Sa, listen once, then sing with headphones. The orange marker follows your pitch. Move higher when it falls below the target. The live readout shows the nearest svara, frequency, and cents sharp or flat.
 
@@ -38,10 +38,12 @@ A hit requires 65% overall and at least 52% pitch. Hits build a combo. Grades st
 
 ## Run and verify
 
-The root `index.html` contains the full client, artwork, charts and Web Audio engine. Open it directly for offline playback or use `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Use HTTPS for microphone access on a phone. Static copies can keep local history. The live link above also supports public rankings.
+The root `index.html` contains the full client, artwork, charts and Web Audio engine. Open it directly for offline playback or use `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Use HTTPS for microphone access on a phone. GitHub Pages publishes the root of the main branch. No other host or API key is needed. Download the game in Settings to practice offline. The six earlier studies and the Day 16 chart are bundled.
 
-Run `node verify.mjs` with Node 24 or later. The tests use built-in SQLite and synthetic signals. They cover pitch tracking, scoring, timing landmarks, unison counts, speed changes, song boundaries, and leaderboard transactions.
+Run `node verify.mjs` on Node 24 or later. Tests cover synthetic pitch tracking, grading, timing, singer parts, public score validation and the earlier database implementation.
 
-For an independent scoreboard, run `npx wrangler d1 migrations apply DB --local` and `npx wrangler dev` from the repository root. To deploy your own instance, create a D1 database, replace the placeholder ID in `wrangler.jsonc`, apply the migrations to that database and deploy the Worker. The hosted game uses its own database and publishing workflow. Pushing this repository alone does not change it.
+## GitHub leaderboards
 
-The server issues short-lived run tokens and generates a per-song alias from a random browser key. Posting sends the four metrics and run credentials. Only the best result for a browser and song is public. Clearing browser storage loses the link to that identity. Scores are computed on the client, so rankings are for casual competition.
+Your performance history stays in the current browser. After a qualifying full-speed run, **Review score on GitHub** opens a prefilled issue. Check it and submit only if you want your username, song and four scores publicly visible. This can notify repository subscribers. Never include a recording or personal details. No issue is created automatically. Reuse the same issue by updating its first line to the new score data if you prefer.
+
+Choose **Leaderboard → Public** to read GitHub on demand. For each song the game takes the best self-reported result per GitHub username from the latest 500 open issues and pull requests, ignoring pull requests and invalid scores. Closing an issue removes it from standings after refresh, although its GitHub history remains public. Read requests are cached briefly and subject to GitHub rate limits. Old hosted scores and local data from other domains are separate. The legacy Worker and SQL are retained as source only and are unused by GitHub Pages.

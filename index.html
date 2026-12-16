@@ -256,8 +256,6 @@ songs.push(london())
 function read(k,d){try{return JSON.parse(localStorage.getItem('svarabeat.'+k))??d}catch{return d}}
 function save(k,d){try{localStorage.setItem('svarabeat.'+k,JSON.stringify(d));return true}catch{return false}}
 let prefs={key:48,guide:40,beat:36,offset:65,...read('prefs',{})},song=songs[6],run=null,ctx,stream,input,analyser,epoch=0,busy=false
-let device=read('key',null)||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
-save('key',device)
 const hz=semi=>440*2**((prefs.key+semi-69)/12)
 const midi=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1)
 let contour=true,previousCue='',day=16,clip=null,shift=.33,originalSound=false
@@ -640,12 +638,42 @@ function hear(r,t){
  if(rms>.007&&prev&&spec[8]>prev.spec[8]+.24)on=true
  r.frames.push({p,t,f,rms,spec,on})
 }
-const online=location.protocol.startsWith('http')&&!location.hostname.endsWith('.github.io')
-async function api(id,data){
- if(!online)throw Error('Local file')
- let res=await fetch('/api/scores?song='+id,{method:data?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(7000),...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,key:device})}:{})})
- if(!res.ok)throw Error('Board unavailable')
- return res.json()
+// On GitHub Pages the player reviews and submits a draft using their own GitHub session.
+const repo='Aggredicus/Svara-Beat'
+function scoreDraft(id,metrics){
+ const title='[Svara Beat] '+songs[id].name+' · '+total(metrics)+' points'
+ const body='Svara Beat v1 | song '+id+' | '+metrics.join(',')+'\n\nPitch, rhythm, intonation and pronunciation (%) at full speed. Self-reported.'
+ return 'https://github.com/'+repo+'/issues/new?'+new URLSearchParams({title,body})
+}
+function standings(id,issues){
+ const best=new Map()
+ for(const row of issues){
+  const alias=row.user?.login
+  if(!alias||row.pull_request||row.state!=='open'||!row.title?.startsWith('[Svara Beat] '))continue
+  const match=/^Svara Beat v1 \| song (\d) \| (\d{1,3},\d{1,3},\d{1,3},\d{1,3})\r?$/m.exec(row.body||'')
+  if(!match||+match[1]!==id)continue
+  const metrics=match[2].split(',').map(Number)
+  if(!metrics[0]||metrics.some(x=>x>100))continue
+  const score=total(metrics)
+  if(score<1000||score<=(best.get(alias)?.score||0))continue
+  best.set(alias,{alias,score})
+ }
+ return [...best.values()].sort((a,b)=>b.score-a.score||a.alias.localeCompare(b.alias)).slice(0,20)
+}
+let latestBoard=null
+async function publicRows(id){
+ if(!latestBoard||Date.now()-latestBoard.at>30000){
+  let rows=[]
+  for(let page=1;page<=5;page++){
+   const res=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=100&page='+page,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)})
+   if(!res.ok)throw Error('Board unavailable')
+   const batch=await res.json()
+   rows.push(...batch)
+   if(batch.length<100)break
+  }
+  latestBoard={rows,at:Date.now()}
+ }
+ return standings(id,latestBoard.rows)
 }
 function release(){
  stream?.getTracks().forEach(t=>t.stop());stream=null;input?.disconnect();input=null;analyser=null
@@ -698,8 +726,7 @@ async function begin(sing){
   if(ticket!==epoch)return
   if(stream)stream.getAudioTracks()[0].enabled=true
   ready(false);notice()
-  let r=run={sing,zero:ctx.currentTime+song.step*4+.12,next:0,beat:-4,frames:[],results:[],lastSample:-10,combo:0,max:0,perfect:0,sums:[0,0,0,0],lastHit:-9,pause:null,session:null}
-  if(sing&&online&&song.ranked)api(song.id,{action:'start'}).then(v=>r.session=v).catch(()=>{})
+  let r=run={sing,zero:ctx.currentTime+song.step*4+.12,next:0,beat:-4,frames:[],results:[],lastSample:-10,combo:0,max:0,perfect:0,sums:[0,0,0,0],lastHit:-9,pause:null}
   screen(true);r.timer=setInterval(()=>tick(r),16);loop(r)
  }catch(e){if(ticket===epoch){reset();notice(micError(e))}}
 }
@@ -786,8 +813,8 @@ function results(r){
  if(!song.ranked)entry.key+=' · '+song.rate+'× '+song.role
  const saved=save('history'+id,[entry,...history].sort((a,b)=>b.score-a.score).slice(0,20))
  const tips=['Pick a comfortable Sa and listen to the first note before singing.','Start each syllable as it reaches the playhead.','Hold a steady vowel through each long bar.','Sing each note name clearly. Try the voice samples in Settings.']
- const eligible=r.session&&a[0]&&points>=1000
- popup('Performance','<div class="mid"><div class="tiny">'+song.name+' · Sa '+midi(prefs.key)+'</div><div class="big">'+grade(points/1000)+'</div><b>'+points.toLocaleString()+' / 100,000</b><p>'+r.perfect+' perfect · '+r.max+'× best combo · '+song.scored.length+' scored notes</p>'+(song.id===6?'<p class="tiny">148 svaras · '+(10*song.rate).toFixed(1)+'/s peak · 17 ST span<br>114 cyan · 34 pink · Unison counted once</p>':'')+completed+'</div>'+meters(a)+'<p class="tiny">* Pronunciation is an acoustic estimate. '+(saved?'Saved on this device.':'Device history unavailable.')+'</p><p>'+(points>=97000?'Beautiful control. Try the next challenge!':tips[a.indexOf(Math.min(...a))])+'</p><details id="review"><summary>Review sung notes</summary><div class="transcript"><div><b>Target</b><b>Sung</b><b>Cents</b><b>Grade</b></div>'+r.results.map((v,i)=>'<div><span>'+song.notes[v.index].label+'</span><span>'+v.heard+'</span><span>'+(v.cents===null?'–':(v.cents>0?'+':'')+v.cents)+'</span><span>'+grade(v.total)+'</span></div>').join('')+'</div><button class="secondary full" id="export">Save transcription CSV</button></details><div id="postarea" class="mid">'+(eligible?'<p class="tiny">Share your best score publicly as <b>'+r.session.alias+'</b>. No audio is shared.</p><button class="primary full" id="post">'+icon('cup')+'Post score</button>':'<p class="tiny">'+(r.session?'Score at least 1,000 with some pitch accuracy to post.':'Public scoring was unavailable for this run.')+'</p>')+'</div><div class="end"><button class="secondary" id="again">'+icon('restart')+'Retry</button><button class="secondary" id="rank">Leaderboard</button></div>')
+ const eligible=song.ranked&&a[0]&&points>=1000
+ popup('Performance','<div class="mid"><div class="tiny">'+song.name+' · Sa '+midi(prefs.key)+'</div><div class="big">'+grade(points/1000)+'</div><b>'+points.toLocaleString()+' / 100,000</b><p>'+r.perfect+' perfect · '+r.max+'× best combo · '+song.scored.length+' scored notes</p>'+(song.id===6?'<p class="tiny">148 svaras · '+(10*song.rate).toFixed(1)+'/s peak · 17 ST span<br>114 cyan · 34 pink · Unison counted once</p>':'')+completed+'</div>'+meters(a)+'<p class="tiny">* Pronunciation is an acoustic estimate. '+(saved?'Saved on this device.':'Device history unavailable.')+'</p><p>'+(points>=97000?'Beautiful control. Try the next challenge!':tips[a.indexOf(Math.min(...a))])+'</p><details id="review"><summary>Review sung notes</summary><div class="transcript"><div><b>Target</b><b>Sung</b><b>Cents</b><b>Grade</b></div>'+r.results.map((v,i)=>'<div><span>'+song.notes[v.index].label+'</span><span>'+v.heard+'</span><span>'+(v.cents===null?'–':(v.cents>0?'+':'')+v.cents)+'</span><span>'+grade(v.total)+'</span></div>').join('')+'</div><button class="secondary full" id="export">Save transcription CSV</button></details><div id="postarea" class="mid"></div><div class="end"><button class="secondary" id="again">'+icon('restart')+'Retry</button><button class="secondary" id="rank">Leaderboard</button></div>')
  if(day){
   const next=document.createElement('button');next.className='secondary full';next.style.marginTop='12px';next.textContent=completed&&day<31?'Next · Day '+(day+1):'Challenge calendar'
   next.onclick=()=>calendar(completed&&day<31?day+1:day)
@@ -799,35 +826,32 @@ function results(r){
   r.results.forEach((v,i)=>{let n=song.notes[v.index];lines.push([n.t.toFixed(3),n.d.toFixed(3),n.label,hz(n.semi).toFixed(2),v.heard,v.cents,...v.vals,grade(v.total)].join(','))})
   const a=document.createElement('a');a.download=song.name.replaceAll(' ','-')+'.csv';a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }
- $('again').onclick=()=>begin(true);$('rank').onclick=()=>board(id,!online)
- if(!online&&song.ranked)$('postarea').innerHTML='<p class="tiny"><a href="https://svara-beat.satguna.chatgpt.site" target="_blank" rel="noopener">Play online</a> to compete on public boards.</p>'
- if(eligible)$('post').onclick=async e=>{
-  const b=e.currentTarget;b.disabled=true;b.textContent='Posting…'
-  try{
-   const d=await api(id,{action:'post',token:r.session.token,metrics:a})
-   if(b.isConnected)$('postarea').innerHTML='<p class="accent">Posted as '+d.alias+' · Best '+d.best.toLocaleString()+'</p>'
-  }catch{b.textContent='Could not post · Retry';b.disabled=false}
- }
+ $('again').onclick=()=>begin(true);$('rank').onclick=()=>board(id,true)
+ if(eligible){
+  $('postarea').innerHTML='<p class="tiny">Optional · Review a GitHub issue draft. Submitting it shares your GitHub username, song and four scores publicly. No audio is included.</p><a class="secondary full" target="_blank" rel="noopener noreferrer" id="draft">Review score on GitHub ↗</a>'
+  $('draft').href=scoreDraft(id,a)
+  $('draft').onclick=()=>{latestBoard=null}
+ }else if(song.ranked)$('postarea').textContent='Score at least 1,000 with some pitch accuracy to share.'
 }
 async function board(id,local=false){
- popup('Leaderboard','<div class="select full" style="margin-top:14px"><select id="which" aria-label="Leaderboard song" style="width:100%">'+songs.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')+'</select>'+icon('down')+'</div><div class="tabs"><button id="global" class="'+(!local?'active':'')+'">Public</button><button id="mine" class="'+(local?'active':'')+'">My scores</button></div><div id="list" role="status">Loading…</div><p class="tiny">'+(local?'Top 20 performances saved in this browser.':'Top 20 public scores · One best per browser and song. Scores are calculated on players’ devices.')+'</p>')
+ popup('Leaderboard','<div class="select full" style="margin-top:14px"><select id="which" aria-label="Leaderboard song" style="width:100%">'+songs.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')+'</select>'+icon('down')+'</div><div class="tabs"><button id="global" class="'+(!local?'active':'')+'">Public</button><button id="mine" class="'+(local?'active':'')+'">My scores</button></div><div id="list" role="status">Loading…</div><p class="tiny">'+(local?'Top 20 performances saved in this browser.':'Top 20 self-reported scores · Best per GitHub account from up to 500 recent open issues. Close your issue to leave the board.')+'</p>')
  $('which').value=id;$('which').onchange=e=>board(+e.target.value,local);$('global').onclick=()=>board(id);$('mine').onclick=()=>board(id,true)
  const list=$('list')
  try{
-  const rows=local?read('history'+id,[]):await api(id)
+  const rows=local?read('history'+id,[]):await publicRows(id)
   list.textContent=rows.length?'':local?'No performances yet. Finish a challenge to save your score.':'No scores posted yet. Be the first to sing '+songs[id].name+'!'
   rows.forEach((r,j)=>{
    let el=document.createElement('div');el.className='boardrow'
    for(let [tag,v] of [['span',j+1],['span',local?r.date+' · '+r.key:r.alias],['strong',grade(r.score/1000)],['b',r.score.toLocaleString()]]){let cell=document.createElement(tag);cell.textContent=v;el.append(cell)}
    list.append(el)
   })
- }catch{list.textContent=online?'Could not reach the public board. Try again or view My scores.':'Open the hosted game to see public scores.'}
+ }catch{list.textContent='GitHub scores are unavailable. Try again later or view My scores.'}
 }
-$('leader').onclick=()=>board(song.id,!online)
+$('leader').onclick=()=>board(song.id,true)
 $('help').onclick=()=>popup('How to play','<p><b>1. Choose a song.</b> Listen to the melody first. Set Sa to your comfortable base note. The number next to the key is the octave.</p><p><b>2. Wear headphones.</b> Tap Start singing and allow the microphone. You’ll hear the opening pitch and four beats. Sing Sa, Ri (Re in Bilawal), Ga, Ma, Pa, Dha or Ni at the playhead. A dot above means the higher octave, a dot below means lower.</p><p><b>3. Follow your orange marker.</b> Raise your pitch if it’s below the target. A semitone equals 100 cents. Hold through the whole bar.</p><p><b>Day 16 · London Thumakda.</b> Try 0.5× first. Read the syllables below the chart. Follow pink or cyan and join the shared phrases. The counter advances through 148 targets, including unison once under cyan. The closing glide and chorus allow free singing. The chart approximates the dev247.dhun performance. Tap the video camera to sync your own local copy.</p><p><b>Pitch 50%</b> measures closeness to the target. <b>Rhythm 20%</b> measures syllable or note starts. <b>Intonation 20%</b> rewards a steady pitch within each note. <b>Pronunciation 10%</b> estimates vowel and attack similarity from sound. It cannot verify diction. Missing part of a note lowers all four scores.</p><p><b>Combos</b> count consecutive hits of 65% or more with at least 52% pitch. Each note carries equal weight. Grades start at S 97%, A 90%, B 80%, C 70%, D 60% and F below.</p><p class="tiny">The six original challenges are short, fixed-tempo Carnatic geetam studies with equal-tempered targets and simplified ornamentation. Based on <a href="https://breathemusicacademy.com/wp-content/uploads/2025/03/Level5-GeethamsSwarajathis.pdf" target="_blank" rel="noopener">Breathe Music Academy notation</a> and <a href="https://www.karnatik.com/geetams.shtml" target="_blank" rel="noopener">karnATik</a>.</p>')
 let training=false
 function settings(){
- popup('Settings','<p>Wear headphones to keep the backing track out of your microphone.</p>'+[['guide','Guide melody',100,'%'],['beat','Beat volume',100,'%'],['offset','Mic delay',350,' ms']].map(([key,label,max,unit])=>'<label class="setting">'+label+' <output id="o'+key+'">'+prefs[key]+unit+'</output><input type="range" aria-label="'+label+'" min="0" max="'+max+'" value="'+prefs[key]+'" id="'+key+'"></label>').join('')+'<p class="tiny">If your voice consistently registers late, increase the mic delay. Listen mode always plays the melody.</p><button class="secondary" id="playSa">'+icon('play')+'Hear Sa · '+midi(prefs.key)+'</button><p><b>Pronunciation samples</b></p><p class="tiny">Optional. Match the syllables to your voice. Only spectral averages stay in this browser. '+Object.keys(templates).length+' of 8 saved.</p><div class="row" style="gap:12px"><button class="primary" id="train">Sing samples</button><button class="secondary" id="erase">Clear samples</button></div><p class="tiny">Live audio never leaves the device. Online challenges use a random browser ID for ranking. Only scores you choose to post appear publicly.</p>'+(online?'<a class="tiny" href="/SvaraBeat.html" download>Save offline HTML</a>':''))
+ popup('Settings','<p>Wear headphones to keep the backing track out of your microphone.</p>'+[['guide','Guide melody',100,'%'],['beat','Beat volume',100,'%'],['offset','Mic delay',350,' ms']].map(([key,label,max,unit])=>'<label class="setting">'+label+' <output id="o'+key+'">'+prefs[key]+unit+'</output><input type="range" aria-label="'+label+'" min="0" max="'+max+'" value="'+prefs[key]+'" id="'+key+'"></label>').join('')+'<p class="tiny">If your voice consistently registers late, increase the mic delay. Listen mode always plays the melody.</p><button class="secondary" id="playSa">'+icon('play')+'Hear Sa · '+midi(prefs.key)+'</button><p><b>Pronunciation samples</b></p><p class="tiny">Optional. Match the syllables to your voice. Only spectral averages stay in this browser. '+Object.keys(templates).length+' of 8 saved.</p><div class="row" style="gap:12px"><button class="primary" id="train">Sing samples</button><button class="secondary" id="erase">Clear samples</button></div><p class="tiny">Live audio never leaves the device. Scores are private on this device unless you submit a public score issue on GitHub.</p>'+(location.protocol.startsWith('http')?'<a class="tiny" href="./index.html" download="SvaraBeat.html">Save offline HTML</a>':''))
  for(let k of ['guide','beat','offset'])$(k).oninput=e=>{prefs[k]=+e.target.value;$('o'+k).value=prefs[k]+(k==='offset'?' ms':'%');save('prefs',prefs)}
  $('playSa').onclick=()=>{audio();tone(hz(0),ctx.currentTime,.9,.16)}
  $('erase').onclick=()=>{templates={};save('templates',templates);settings()}

@@ -87,3 +87,21 @@ for(let s of songs){
  assert.deepEqual((await call(s.id))[1].map(x=>({...x})),[{alias,score:total(payload.metrics)}])
 }
 console.log('Score weights, grade bands, separate boards, timing, personal best retention, validation and replay checks passed')
+
+const {scoreDraft,standings}=Function('songs','total',section("const repo=","let latestBoard=")+"return {scoreDraft,standings}")(songs,total)
+
+function issue(id,metrics,login='player'){
+ const url=new URL(scoreDraft(id,metrics))
+ assert.equal(url.origin,'https://github.com')
+ assert.equal(url.pathname,'/Aggredicus/Svara-Beat/issues/new')
+ return {user:{login},state:'open',...Object.fromEntries(url.searchParams)}
+}
+for(const s of songs){
+ const a=issue(s.id,[80,80,80,80])
+ const rows=[a,issue(s.id,[70,70,70,70]),issue(s.id,[100,0,0,0],'second'),
+  issue(s.id,[110,0,0,0],'invalid'),issue((s.id+1)%7,[100,100,100,100],'other'),
+  {...a,state:'closed',user:{login:'closed'}},{...a,pull_request:{},user:{login:'pull'}}]
+ assert.deepEqual(standings(s.id,rows),[{alias:'player',score:80000},{alias:'second',score:50000}])
+}
+assert(!code.includes('/api/scores') && !code.includes('://svara-beat.') && !code.includes('!online'))
+console.log('GitHub score drafts, per-song standings, validation and source checks passed')
