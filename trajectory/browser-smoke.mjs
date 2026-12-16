@@ -83,6 +83,15 @@ try{
    ok((await $('pronunciation').innerText())==='—','Pronunciation not fabricated');
    ok(await $('sing').isEnabled(),'Controls released after run');
    ok(await page.evaluate(()=>window.__testTracks.length>0&&window.__testTracks.every(t=>t.readyState==='ended')),'Microphone tracks released');
+   if(name==='desktop'){
+    await $('echoMode').selectOption('browser');await $('guide').check();await $('sing').click();
+    await page.waitForFunction(()=>document.querySelector('#audioDiagnostics').textContent.includes('Browser echo cancellation'),{},{timeout:15000});
+    ok(await $('echoMode').isDisabled(),'Echo mode locked during capture');
+    await $('stop').click();ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Browser mode releases microphone');
+    await $('echoMode').selectOption('calibrated');await $('sing').click();
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Calibrating speaker echo'),{},{timeout:15000});
+    await $('stop').click();ok(await $('sing').isEnabled()&&await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Calibration cancellation releases resources');
+   }
    ok(outbound.length===0,'No external HTTP requests during Studio use: '+outbound.join('; '));
    ok(errors.length===0,'Browser exceptions: '+errors.join('; '));ok(failures.length===0,'Resource failures: '+failures.join('; '));
    await mkdir('test-artifacts',{recursive:true});await page.screenshot({path:'test-artifacts/'+name+'.png',fullPage:true});
