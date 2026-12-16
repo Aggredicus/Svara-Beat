@@ -16,3 +16,23 @@ const regression = function regression(E){
  return {checks,worstCents:worst,compression:{before:raw.length,after:c.length}};
 };
 console.log('Synthetic regression checks:', JSON.stringify(regression(E)));
+
+// Import and syntax smoke checks catch missing browser module dependencies.
+import A from './advanced.mjs';
+import D from './datasets.mjs';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../studio.html',import.meta.url),'utf8');
+for(const m of html.matchAll(/^import\s+\w+\s+from\s+['"](.+?)['"];?$/gm))await import(new URL(m[1],new URL('../studio.html',import.meta.url)));
+const integration=function integration(E,A,D,html){
+ let count=0;const ok=(x,m)=>{if(!x)throw Error(m);count++},reject=f=>{let yes=false;try{f()}catch{yes=true}ok(yes,"malformed data rejected")};
+ let script=html.split('<script type="module">')[1].split('</script>')[0],ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
+ ok(new Set(ids).size===ids.length,"unique DOM IDs");for(let m of script.matchAll(/\$\('([^']+)'\)/g))ok(ids.includes(m[1]),"missing DOM id "+m[1]);
+ new Function(script.replace(/^\s*import .+$/gm,""));ok(true,"studio script syntax");
+ let d=D.saraga("0\t220\n0.5\t0\n1\t440",220);ok(d.raw[2].p===1200&&d.raw[1].p===null,"pitch and unvoiced");ok(d.provenance.rights==="restricted/unreviewed","restricted data");
+ let rod=D.intervals("0.1\t0.4\tMeend","rod",1),phrases=D.intervals("0.2\t2\t0.5\tS R G","phrases",1),sama=D.intervals("0\n0.5\n0.5","sama",1);ok(rod[0].label==="Meend","ROD");ok(phrases[0].flag===2&&Math.abs(phrases[0].end-.7)<1e-8,"phrase");ok(sama.length===2&&sama[0].event,"sama");ok(A.validateMetadata({...d,annotations:[...rod,...phrases,...sama]})!==null,"metadata");
+ reject(()=>D.saraga("0 220\n0 440",220));reject(()=>D.saraga("0 -1\n1 440",220));reject(()=>D.intervals("0.1\t2\tMeend","rod",1));reject(()=>D.intervals("0.1\t3\t.3\tSR","phrases",1));reject(()=>D.intervals(".8\n.2","sama",1));
+ let worstFast=0,worstEnsemble=0;for(const sr of [16000,44100,48000])for(let m=40;m<=76;m+=3){let f=440*2**((m-69)/12),x=Float32Array.from({length:Math.round(sr*.075)},(_,i)=>.2*Math.sin(2*Math.PI*f*i/sr)+.08*Math.sin(4*Math.PI*f*i/sr));let fast=E.detect(x,sr),ensemble=A.ensemble(x,sr),a=fast.hz?Math.abs(E.cents(fast.hz,f)):Infinity,b=ensemble.hz?Math.abs(E.cents(ensemble.hz,f)):Infinity;worstFast=Math.max(worstFast,a);worstEnsemble=Math.max(worstEnsemble,b);ok(a<15&&b<15,"paired detector test")}
+ let sym=A.symbolic("S R G P - G R S",220,90);ok(A.grammar(sym.paths[0],sym.duration,"Bhupali").coverage>99,"scale");ok(A.beats("Teental",60,17).at(-1).cycle===2,"tala");ok(A.beats("Free",90,10).length===0,"free");ok(A.match([0,1],[0,1]).score===100,"rhythm");ok(A.match([0,1],[.2,1.2]).score<60,"late");ok(Math.abs(E.frequency(A.rebase(sym,440).paths[0][0].p,440)-220)<.001,"rebase");ok(A.rights({id:"x",rights:{}}).eligible===false,"rights reject");ok(A.evaluate(sym.paths[0],sym.paths[0]).rawPitchAccuracy===1,"benchmark");let f=Array.from({length:Math.floor(sym.duration/.025)+1},(_,i)=>({t:i*.025,p:E.at(sym.paths[0],i*.025)}));ok(A.grade(sym,f).total>98,"exact grade");ok(A.grade(sym,[]).total===0,"silence");ok(A.adaptive({metrics:{pitch:95,rhythm:50,intonation:80}})==="alankar","adaptive");ok(A.ornaments(E.exercise("meend").paths[0],4.5).some(q=>q.kind==="glide-like"),"ornament");ok(A.tonicCandidates(Array.from({length:20},(_,i)=>({t:i/10,p:0,confidence:1})),220)[0].hz===220,"tonic");
+ return {count,worstFast,worstEnsemble}
+};
+console.log('Studio integration:',JSON.stringify(integration(E,A,D,html)));
