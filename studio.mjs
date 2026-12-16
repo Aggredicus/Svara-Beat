@@ -3,8 +3,9 @@ import A from './trajectory/advanced.mjs';
 import D from './trajectory/datasets.mjs';
 import L from './trajectory/academy.mjs';
 import S from './trajectory/security.mjs';
+import Q from './trajectory/echo.mjs';
 const $=id=>document.getElementById(id), canvas=$('chart'),g=canvas.getContext('2d');
-let doc=E.exercise(),frames=[],undoStack=[],ctx=null,stream=null,analyser=null,input=null,nodes=[],running=null,raf=0,job=null,jobId=0,source=null,sourceNode=null,lastSample=-1,replayStart=0,starting=false,epoch=0,selectedPath=0,view=null,bounds=[-200,900],lastResult=null,lastAnalysis=null,capture=null,liveWorker=null,liveTransport='inactive',liveStats=null;
+let doc=E.exercise(),frames=[],undoStack=[],ctx=null,stream=null,analyser=null,input=null,nodes=[],running=null,raf=0,job=null,jobId=0,source=null,sourceNode=null,lastSample=-1,replayStart=0,starting=false,epoch=0,selectedPath=0,view=null,bounds=[-200,900],lastResult=null,lastAnalysis=null,capture=null,liveWorker=null,liveTransport='inactive',liveStats=null,accompanimentBus=null,echoMode='raw',echoReport='',calibrationWait=null;
 const status=t=>$('status').textContent=t;
 function tab(n){for(const k of ['practice','editor','library','research','academy'])$(k+'Tab').setAttribute('aria-pressed',String(k===n));$('editorPanel').hidden=n!=='editor';$('libraryPanel').hidden=n!=='library';$('researchPanel').hidden=n!=='research';$('academyPanel').hidden=n!=='academy';if(n==='academy')renderAcademy();if(n!=='editor')$('edit').checked=false;draw();if(n==='library')renderLibrary()}
 for(const k of ['practice','editor','library','research','academy'])$(k+'Tab').onclick=()=>tab(k);
@@ -34,24 +35,25 @@ function draw(){
  g.restore();
 }
 new ResizeObserver(draw).observe(canvas);
-function updateControls(active){for(const k of ['listen','sing','exercise','tonic','speed','tolerance','path','import','transcribe','edit','addPath','undo','simplify','rename','save','matchMode','tracking','tala','bpm','metronome','adaptive','rebase','excerptApply','academyNext'])$(k).disabled=active;$('stop').disabled=!!job||(!active&&!replayStart);$('excerptRestore').disabled=active||!excerptParent;if(!active)$('rebase').disabled=!$('tonicCandidate').options.length}
-async function audio(){if(!ctx||ctx.state==='closed')ctx=new AudioContext();await ctx.resume();return ctx}
+function updateControls(active){for(const k of ['listen','sing','exercise','tonic','speed','tolerance','path','import','transcribe','edit','addPath','undo','simplify','rename','save','matchMode','tracking','tala','bpm','metronome','adaptive','rebase','excerptApply','academyNext','echoMode','guide','drone'])$(k).disabled=active;$('stop').disabled=!!job||(!active&&!replayStart);$('excerptRestore').disabled=active||!excerptParent;if(!active)$('rebase').disabled=!$('tonicCandidate').options.length}
+async function audio(){if(!ctx||ctx.state==='closed'){ctx=new AudioContext();accompanimentBus=ctx.createGain();accompanimentBus.connect(ctx.destination)}await ctx.resume();return ctx}
 function stop(report=true){epoch++;starting=false;cancelAnimationFrame(raf);closeCapture();if(sourceNode){try{sourceNode.stop()}catch{}sourceNode=null}for(const n of nodes){try{n.stop()}catch{}try{n.disconnect()}catch{}}nodes=[];if(input)input.disconnect();input=null;analyser=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const run=running;running=null;replayStart=0;if(run?.sing&&liveStats)showDiagnostics(true);updateControls(false);if(report&&run){if(run.sing){const result=lastResult=A.grade(doc,frames,run.tolerance,run.exact);if(run.finished)recordProgress(doc,result);for(const [k,v] of Object.entries(result.metrics))$(k).textContent=v===null?'—':Math.round(v)+'%';$('total').textContent=result.total===null?'—':Math.round(result.total)+'% '+(result.total>=97?'S':result.total>=90?'A':result.total>=80?'B':result.total>=70?'C':result.total>=60?'D':'F');status('Practice result · path '+(result.path+1)+' · '+result.gradedWeight+'% of rubric graded'+(run.finished?'':' · stopped early'));}else status('Playback stopped.')}else if(report)status('Stopped.');draw()}
-function scheduleBeats(run){const bpm=Number($('bpm').value),beats=A.beats($('tala').value,bpm,doc.duration),o=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=0;o.connect(gain).connect(ctx.destination);o.start(run.start);for(const beat of beats){let t=run.start+beat.t/run.speed;o.frequency.setValueAtTime(beat.accent?1050:660,t);gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045)}o.stop(run.start+doc.duration/run.speed+.05);nodes.push(o,gain)}
+function scheduleBeats(run){const bpm=Number($('bpm').value),beats=A.beats($('tala').value,bpm,doc.duration),o=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=0;o.connect(gain).connect(accompanimentBus);o.start(run.start);for(const beat of beats){let t=run.start+beat.t/run.speed;o.frequency.setValueAtTime(beat.accent?1050:660,t);gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045)}o.stop(run.start+doc.duration/run.speed+.05);nodes.push(o,gain)}
 function scheduleGuide(run){
  const duration=doc.duration/run.speed,osc=ctx.createOscillator(),gain=ctx.createGain(),count=Math.max(2,Math.ceil(duration*100));const f=new Float32Array(count),a=new Float32Array(count);
  for(let i=0;i<count;i++){const t=doc.duration*i/(count-1),p=E.at(currentPath(),t);f[i]=p===null?doc.tonicHz:E.frequency(p,doc.tonicHz);a[i]=p===null?0:.08}
- a[0]=0;a[count-1]=0;osc.type='sine';osc.frequency.setValueCurveAtTime(f,run.start,duration);gain.gain.setValueCurveAtTime(a,run.start,duration);osc.connect(gain).connect(ctx.destination);osc.start(run.start);osc.stop(run.start+duration+.01);nodes.push(osc,gain);
+ a[0]=0;a[count-1]=0;osc.type='sine';osc.frequency.setValueCurveAtTime(f,run.start,duration);gain.gain.setValueCurveAtTime(a,run.start,duration);osc.connect(gain).connect(accompanimentBus);osc.start(run.start);osc.stop(run.start+duration+.01);nodes.push(osc,gain);
 }
 function closeCapture(){
- if(capture){try{capture.port.postMessage({type:'close'});capture.port.close();capture.disconnect()}catch{}capture=null}
+ if(calibrationWait){calibrationWait.reject(Error('Calibration stopped'));calibrationWait=null}
+ if(capture){try{capture.port.postMessage({type:'close'});capture.port.close();if(accompanimentBus)try{accompanimentBus.disconnect(capture)}catch{}capture.disconnect()}catch{}capture=null}
  if(liveWorker){liveWorker.terminate();liveWorker=null}
 }
-function attachAnalyser(){analyser=ctx.createAnalyser();analyser.fftSize=ctx.sampleRate>=80000?8192:4096;input.connect(analyser);liveTransport='Analyser fallback';}
+function attachAnalyser(){if(echoMode==='calibrated')throw Error('Calibrated mode needs AudioWorklet; choose Browser or Raw mode');analyser=ctx.createAnalyser();analyser.fftSize=ctx.sampleRate>=80000?8192:4096;input.connect(analyser);liveTransport='Analyser fallback';}
 function showDiagnostics(final=false){
  if(!liveStats)return;
  const s=liveStats,sort=a=>[...a].sort((x,y)=>x-y),p95=a=>a.length?sort(a)[Math.max(0,Math.ceil(a.length*.95)-1)].toFixed(1):'—';
- $('audioDiagnostics').textContent=(final?'Last session: ':'')+liveTransport+' · '+s.rate+' Hz · '+s.frames+' pitch frames · '+s.dropped+' skipped windows · analysis p95 '+p95(s.compute)+' ms · frame delivery age p95 '+p95(s.age)+' ms (not acoustic latency)';
+ $('audioDiagnostics').textContent=(final?'Last session: ':'')+liveTransport+' · '+s.rate+' Hz · '+s.frames+' pitch frames · '+s.dropped+' skipped windows · analysis p95 '+p95(s.compute)+' ms · frame delivery age p95 '+p95(s.age)+' ms (not acoustic latency) · '+echoReport;
 }
 function acceptPitch(z,center,run){
  if(running!==run||!run.sing)return;
@@ -62,13 +64,23 @@ function acceptPitch(z,center,run){
  const s=liveStats;if(s){s.frames++;s.dropped=Math.max(s.dropped,z.dropped||0);if(Number.isFinite(z.computeMs)&&s.compute.length<12000)s.compute.push(z.computeMs);if(s.age.length<12000)s.age.push(Math.max(0,(ctx.currentTime-center)*1000));if(s.frames%20===1)showDiagnostics()}
  $('detail').textContent=p===null?'No reliable voiced pitch':E.svara(p)+' · '+z.hz.toFixed(1)+' Hz'+(target===null?'':' · '+Math.round(p-target)+'¢ vs target')+' · confidence '+Math.round(z.confidence*100)+'%';
 }
+async function calibrateCapture(ticket){
+ if(!capture||!liveWorker)throw Error('Calibrated mode unavailable');
+ if(ctx.sampleRate>96000)throw Error('Calibrated mode supports up to 96 kHz');
+ status('Calibrating speaker echo: stay silent during two quiet noise bursts.');
+ const startFrame=Math.ceil((ctx.currentTime+.35)*ctx.sampleRate/128)*128,start=startFrame/ctx.sampleRate,data=Q.probe(ctx.sampleRate);
+ const source=ctx.createBufferSource(),buffer=ctx.createBuffer(1,data.length,ctx.sampleRate);buffer.copyToChannel(data,0);source.buffer=buffer;source.connect(accompanimentBus);nodes.push(source);
+ const result=new Promise((resolve,reject)=>{let timer=setTimeout(()=>{calibrationWait=null;reject(Error('Calibration timed out; try Browser mode'))},9000);calibrationWait={resolve:m=>{clearTimeout(timer);calibrationWait=null;resolve(m)},reject:e=>{clearTimeout(timer);calibrationWait=null;reject(e)}}});
+ capture.port.postMessage({type:'calibrate',start:startFrame,length:data.length});source.start(start);
+ const m=await result;if(ticket!==epoch)return;echoReport='Calibrated echo · '+m.delayMs.toFixed(1)+' ms dominant path · '+m.validationDb.toFixed(1)+' dB test suppression';showDiagnostics();
+}
 async function setupCapture(ticket){
  liveStats={rate:ctx.sampleRate,frames:0,dropped:0,compute:[],age:[]};liveTransport='Initializing';
  if(!ctx.audioWorklet||typeof AudioWorkletNode!=='function'){attachAnalyser();return}
  try{
   await ctx.audioWorklet.addModule(new URL('./trajectory/capture-worklet.mjs',import.meta.url));
   if(ticket!==epoch)return;
-  const node=new AudioWorkletNode(ctx,'svara-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+  const node=new AudioWorkletNode(ctx,'svara-capture',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1]});
   capture=node;
   const worker=new Worker(new URL('./trajectory/live-worker.mjs',import.meta.url),{type:'module'});liveWorker=worker;
   const channel=new MessageChannel();
@@ -76,22 +88,24 @@ async function setupCapture(ticket){
    const timer=setTimeout(()=>reject(Error('Pitch worker initialization timeout')),2500);
    worker.onmessage=({data})=>{
     if(data.type==='ready'){clearTimeout(timer);resolve()}
+    else if(data.type==='model-ready'){calibrationWait?.resolve(data)}
+    else if(data.type==='calibration-error'){calibrationWait?.reject(Error(data.message))}
     else if(data.type==='pitch'&&liveWorker===worker&&running)acceptPitch(data,data.centerSeconds,running);
-    else if(data.type==='error'){clearTimeout(timer);reject(Error(data.message));if(running&&liveWorker===worker){closeCapture();attachAnalyser();showDiagnostics()}}
+    else if(data.type==='error'){clearTimeout(timer);reject(Error(data.message));if(running&&liveWorker===worker){if(echoMode==='calibrated'){stop(false);status('Echo processor failed; select Browser or Raw mode.')}else{closeCapture();attachAnalyser();showDiagnostics()}}}
    };
-   worker.onerror=()=>{clearTimeout(timer);reject(Error('Pitch worker failed'));if(running&&liveWorker===worker){closeCapture();attachAnalyser();showDiagnostics()}};
+   worker.onerror=()=>{clearTimeout(timer);reject(Error('Pitch worker failed'));if(running&&liveWorker===worker){if(echoMode==='calibrated'){stop(false);status('Echo processor failed; select Browser or Raw mode.')}else{closeCapture();attachAnalyser();showDiagnostics()}}};
   });
   worker.postMessage({type:'connect',port:channel.port1,rate:ctx.sampleRate,mode:$('tracking').value},[channel.port1]);
   node.port.postMessage({type:'connect',port:channel.port2},[channel.port2]);
   await ready;
   if(ticket!==epoch)return;
-  node.onprocessorerror=()=>{if(capture===node&&running){closeCapture();attachAnalyser();showDiagnostics()}};
-  input.connect(node);node.connect(ctx.destination);liveTransport='AudioWorklet + worker';showDiagnostics();
+  node.onprocessorerror=()=>{if(capture===node&&running){if(echoMode==='calibrated'){stop(false);status('Echo processor failed; select Browser or Raw mode.')}else{closeCapture();attachAnalyser();showDiagnostics()}}};
+  input.connect(node,0,0);accompanimentBus.connect(node,0,1);node.connect(ctx.destination);liveTransport='AudioWorklet + worker';showDiagnostics();
  }catch(e){if(ticket===epoch){closeCapture();attachAnalyser();showDiagnostics()}}
 }
-async function begin(sing){if(starting||running||job)return;stop(false);const ticket=++epoch;starting=true;updateControls(true);status(sing?'Requesting microphone…':'Preparing guide…');try{doc.tonicHz=sa();await audio();if(ticket!==epoch)return;if(sing){if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone needs HTTPS or localhost');const acquired=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(ticket!==epoch){acquired.getTracks().forEach(t=>t.stop());return}stream=acquired;input=ctx.createMediaStreamSource(stream);await setupCapture(ticket)}
+async function begin(sing){if(starting||running||job)return;stop(false);const ticket=++epoch;starting=true;updateControls(true);status(sing?'Requesting microphone…':'Preparing guide…');try{doc.tonicHz=sa();await audio();if(ticket!==epoch)return;if(sing){if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone needs HTTPS or localhost');const choice=$('echoMode').value,playing=$('guide').checked||$('drone').checked||$('metronome').checked;echoMode=choice==='auto'?(playing?'browser':'raw'):choice;echoReport=echoMode==='calibrated'?'Calibrated mode (pending)':echoMode==='browser'?'Browser echo cancellation requested':'Raw musical input';const acquired=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:echoMode==='browser',noiseSuppression:false,autoGainControl:false}});if(ticket!==epoch){acquired.getTracks().forEach(t=>t.stop());return}stream=acquired;const settings=stream.getAudioTracks()[0]?.getSettings?.()||{};if(echoMode==='browser')echoReport=settings.echoCancellation===true?'Browser echo cancellation enabled':settings.echoCancellation===false?'Browser echo cancellation not enabled; use headphones':'Browser echo cancellation status unknown';if(echoMode==='calibrated'&&settings.echoCancellation===true)throw Error('Cannot disable browser echo processing; choose Browser mode');input=ctx.createMediaStreamSource(stream);await setupCapture(ticket);if(ticket!==epoch)return;if(echoMode==='calibrated')await calibrateCapture(ticket)}
  if(ticket!==epoch)return;starting=false;frames=[];resetScore();lastSample=-1;const run=running={sing,start:ctx.currentTime+.6,speed:Number($('speed').value),tolerance:Number($('tolerance').value),tracking:$('tracking').value,exact:$('matchMode').value==='exact'?selectedPath:null,finished:false};if(!sing||$('guide').checked)scheduleGuide(run);if($('metronome').checked)scheduleBeats(run);
- if($('drone').checked){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=doc.tonicHz;v.gain.value=.025;o.connect(v).connect(ctx.destination);o.start(run.start);o.stop(run.start+doc.duration/run.speed);nodes.push(o,v)}
+ if($('drone').checked){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=doc.tonicHz;v.gain.value=.025;o.connect(v).connect(accompanimentBus);o.start(run.start);o.stop(run.start+doc.duration/run.speed);nodes.push(o,v)}
  let buffer=null;status(sing?'Get ready — follow the target.':'Listen to the synthesized reference.');function loop(){if(running!==run)return;let t=(ctx.currentTime-run.start)*run.speed;if(t>=doc.duration){run.finished=true;stop(true);return}if(t>=0&&sing&&analyser&&ctx.currentTime-lastSample>=.025){lastSample=ctx.currentTime;if(!buffer||buffer.length!==analyser.fftSize)buffer=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(buffer);const start=performance.now(),z=A.ensemble(buffer,ctx.sampleRate,run.tracking);acceptPitch({...z,computeMs:performance.now()-start},ctx.currentTime-buffer.length/ctx.sampleRate/2,run)}
  draw();raf=requestAnimationFrame(loop)}loop();
  }catch(e){if(ticket===epoch){stop(false);sayError(e)}}}
@@ -133,6 +147,7 @@ $('inspect').onclick=()=>{try{inspect()}catch(e){sayError(e)}};$('exportAnalysis
 async function readJSON(id){const f=$(id).files[0];if(!f||f.size>10*1024*1024)throw Error('Choose JSON under 10 MB');return S.parse(await f.text())}
 $('compare').onclick=async()=>{try{let ref=A.validateMetadata(await readJSON('reference')),rebased=A.rebase(ref,doc.tonicHz);if(Math.abs(rebased.duration-doc.duration)>.025)throw Error('Align duration before comparing');let result=A.evaluate(rebased.raw||rebased.paths[0],currentPath());$('benchmarkOut').textContent=JSON.stringify(result)+' · Reference quality is user-supplied; no expert verification.'}catch(e){$('benchmarkOut').textContent=e.message}};
 $('checkRights').onclick=async()=>{try{$('rightsOut').textContent=JSON.stringify(S.rightsReview(await readJSON('manifest')),null,2)}catch(e){$('rightsOut').textContent=e.message}};
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(echoMode==='calibrated'&&(starting||running)){stop(false);status('Audio device changed; restart to recalibrate.')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||starting)){stop(false);status('Practice stopped because the page was hidden.')}});
 window.addEventListener('pagehide',()=>{stop(false);if(job)finishJob();ctx?.close().catch(()=>{})});
 const progressKey='svara.academy.progress.v1';
