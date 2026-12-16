@@ -16,7 +16,7 @@ const converter = (function converter(E,S){
   if(raw.length<2)throw Error("At least two source samples required inside the excerpt");
   const path=[],gaps=[];
   if(raw[0].t>0){path.push({t:0,p:null});gaps.push({start:0,end:raw[0].t,kind:"unobserved-edge"})}
-  for(const q of raw){const last=path.at(-1);if(last&&last!==path[0]&&q.t-last.t>maxGap){path.push({t:(last.t+q.t)/2,p:null});gaps.push({start:last.t,end:q.t,kind:"missing-samples"})}else if(last&&last===path[0]&&raw[0].t===0&&q.t-last.t>maxGap){path.push({t:(last.t+q.t)/2,p:null});gaps.push({start:last.t,end:q.t,kind:"missing-samples"})}path.push({...q})}
+  for(let i=0;i<raw.length;i++){const q=raw[i],last=raw[i-1];if(last&&q.t-last.t>maxGap){path.push({t:(last.t+q.t)/2,p:null});gaps.push({start:last.t,end:q.t,kind:"missing-samples"})}path.push({...q})}
   if(path.at(-1).t<duration){gaps.push({start:path.at(-1).t,end:duration,kind:"unobserved-edge"});path.push({t:duration,p:null})}
   if(path.length>20000)throw Error("Excerpt path exceeds 20,000 points; shorten interval");
   const d={format:"STF",version:"0.1",title:String(title).slice(0,160),tonicHz:sa,duration,paths:[path],raw,provenance:{kind:"private-import",rights:"unreviewed",source:"local timestamped F0"},sourceExcerpt:{version:"0.1",start,end,maxGap,sourceRows:a.length,selectedRows:seen,confidence:"unknown (STF placeholder 0, not measured)",missingIntervals:gaps,notice:"Null path markers also represent missing evidence; raw contains only supplied samples. Do not use unknown spans as confirmed unvoiced truth."}};
