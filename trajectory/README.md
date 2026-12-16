@@ -57,3 +57,7 @@ The structured rights checker is deliberately not a legal authorization mechanis
 ## Live audio engineering checkpoint
 
 Live capture prefers an AudioWorklet with 75 ms windows and 25 ms hops, timestamped against the Web Audio sample clock. A dedicated worker runs YIN or the existing DSP ensemble; a single outstanding frame and acknowledgment protocol bound the PCM queue. Captured audio is not played through the speakers or persisted. Unsupported or failed worklet/worker initialization falls back to the previous AnalyserNode path. Low-confidence frames below the heuristic 0.5 threshold are treated as unvoiced. This is not a calibrated confidence probability. The app stops active capture when its page is hidden. Diagnostic p95 analysis computation time and frame delivery age are internal timing measures, not microphone-to-display or acoustic latency. Real-device and real-vocal benchmarks are still required. The existing rights policy is unchanged. CI action revisions now use verified Node 24 action runtimes.
+
+## Accompaniment echo control
+
+See [Issue #6 engineering record](./ECHO-CONTROL.md) for mathematics, modes, acceptance tests, privacy and rollback. Auto requests browser echo cancellation with accompaniment. Experimental calibrated subtraction uses the actual mix and freezes its fitted acoustic path during singing. No score alignment correction is applied.
