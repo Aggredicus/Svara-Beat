@@ -145,3 +145,9 @@ const corpusTests=function checks(C,A){
  return {checks:n,grammarAccuracy:report.grammar.accuracy,methods:report.pitch.map(x=>({method:x.method,pitch:x.microPitchAccuracy25,chroma:x.microChromaAccuracy25,voicing:x.microVoicingF1}))}
 };
 console.log('Corpus regression:',JSON.stringify(corpusTests(C,A)));
+
+// Authentic Saraga files contain flag 0 although the format guide documents 1 and 2.
+// Synthetic regression row, not a redistributed musical annotation.
+const flagZero=D.intervals("0.1\t0\t0.5\tS R","phrases",1)[0];
+if(flagZero.flag!==0||flagZero.flagMeaning!=="undocumented source value")throw Error("Flag 0 must be preserved without interpretation");
+console.log("Saraga undocumented flag compatibility passed");
