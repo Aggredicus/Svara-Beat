@@ -4,6 +4,15 @@
 
 A microphone rhythm game for learning Indian solfège. Pick a comfortable Sa, listen once, then sing with headphones. The orange marker follows your pitch. Move higher when it falls below the target. The live readout shows the nearest svara, frequency, and cents sharp or flat.
 
+
+## Trajectory Studio (preview)
+
+[Open Trajectory Studio](./studio.html) · [STF specification and research roadmap](./trajectory/README.md)
+
+The Studio is a separate local-first workspace for original exercises, live pitch tracking, synthesized guides, editable continuous trajectories, alternate-path practice scoring, local audio/video transcription, STF/CSV import/export, and private trajectory storage. It does not upload vocal recordings or publish imported files. On GitHub Pages use HTTPS; locally use a static HTTP server (ES modules do not reliably work under file://). The classic game remains available.
+
+Run `node trajectory/verify.mjs` for the independent synthetic trajectory regression suite; `node verify.mjs` remains the classic regression suite. Studio rhythm currently measures voiced phrase entrances, not full tala or syllable timing. Pronunciation is ungraded; scoring is provisional and private. No claim of real-singer validation, device latency, or verified global competition is made.
+
 ## Try Day 16
 
 1. Start with **London Thumakda** and **0.5×**. Use Contour for a scrolling pitch trace or Note bars for discrete targets. The two scripts below the graph highlight each syllable as it arrives.
