@@ -28,7 +28,7 @@ const integration=function integration(E,A,D,html){
  let count=0;const ok=(x,m)=>{if(!x)throw Error(m);count++},reject=f=>{let yes=false;try{f()}catch{yes=true}ok(yes,"malformed data rejected")};
  let script=studioSource,ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
  ok(new Set(ids).size===ids.length,"unique DOM IDs");for(let m of script.matchAll(/\$\('([^']+)'\)/g))ok(ids.includes(m[1]),"missing DOM id "+m[1]);
- new Function(script.replace(/^\s*import .+$/gm,""));ok(true,"studio script syntax");
+ new Function(script.replace(/^\s*import .+$/gm,"").replaceAll("import.meta.url",JSON.stringify("https://example.invalid/studio.mjs")));ok(true,"studio script syntax");
  let d=D.saraga("0\t220\n0.5\t0\n1\t440",220);ok(d.raw[2].p===1200&&d.raw[1].p===null,"pitch and unvoiced");ok(d.provenance.rights==="restricted/unreviewed","restricted data");
  let rod=D.intervals("0.1\t0.4\tMeend","rod",1),phrases=D.intervals("0.2\t2\t0.5\tS R G","phrases",1),sama=D.intervals("0\n0.5\n0.5","sama",1);ok(rod[0].label==="Meend","ROD");ok(phrases[0].flag===2&&Math.abs(phrases[0].end-.7)<1e-8,"phrase");ok(sama.length===2&&sama[0].event,"sama");ok(A.validateMetadata({...d,annotations:[...rod,...phrases,...sama]})!==null,"metadata");
  reject(()=>D.saraga("0 220\n0 440",220));reject(()=>D.saraga("0 -1\n1 440",220));reject(()=>D.intervals("0.1\t2\tMeend","rod",1));reject(()=>D.intervals("0.1\t3\t.3\tSR","phrases",1));reject(()=>D.intervals(".8\n.2","sama",1));
