@@ -54,6 +54,10 @@ try{
    await $('libraryTab').click();await $('library').getByRole('button',{name:'Browser fixture'}).click();ok((await $('titleText').innerText())==='Browser fixture','Reload saved trajectory');
    await $('researchTab').click();await $('inspect').click();ok((await $('analysisOut').innerText()).includes('Scale coverage'),'Analysis panel');
    ok((await $('ornamentSummary').innerText()).includes('analysis segments'),'Ornament geometry summary');
+   await $('grammarDemo').click();ok((await $('grammarStatus').innerText()).includes('2 labels'),'Artificial grammar model loaded');
+   await $('grammarAnalyze').click();ok((await $('grammarResult').innerText()).includes('transitions'),'Phrase analysis displayed');
+   ok(await $('grammarExport').isEnabled(),'Phrase result export enabled');
+   await $('grammarClear').click();ok(await $('grammarExport').isDisabled()&&(await $('grammarStatus').innerText())==='No model loaded.','Private grammar model cleared');
    ok(await $('ornamentOverlay').isChecked(),'Geometry overlay enabled');
    await $('ornamentOverlay').uncheck();ok(!(await $('ornamentOverlay').isChecked()),'Overlay toggle');
    await $('performanceGeometry').click();ok((await $('comparePerformance').innerText()).includes('Sing a performance'),'No fabricated performance comparison');
