@@ -85,3 +85,17 @@ const reconstructionTests=function tests(R){
  return {checks,corrected:x.changes.length}
 };
 console.log('Reconstruction regression:',JSON.stringify(reconstructionTests(R)));
+
+import O from './ornaments.mjs';
+const ornamentTests=function tests(O){
+ let checks=0;const ok=(x,m)=>{if(!x)throw Error(m);checks++},mk=(fn,d=2)=>Array.from({length:Math.round(d*40)+1},(_,i)=>({t:i/40,p:fn(i/40)}));
+ let rows=[];
+ for(const [kind,fn] of [["sustain",()=>200],["ascending-glide",t=>100+300*t],["descending-glide",t=>700-250*t],["oscillation-like",t=>400+80*Math.sin(2*Math.PI*4*t)],["turn-like",t=>200+200*(1-Math.abs(2*(t%1)-1))]]){
+  let d=mk(fn),before=JSON.stringify(d),a=O.analyze(d,2);ok(a.segments.length===2,"two windows "+kind);ok(a.segments.every(s=>s.kind===kind),"class "+kind+" "+a.segments.map(s=>s.kind));ok(JSON.stringify(d)===before,"source unchanged");if(kind==="oscillation-like"){ok(a.segments.every(s=>Math.abs(s.rateHz-4)<=.2),"frequency");ok(a.segments.every(s=>Math.abs(s.amplitudeCents-80)<8),"amplitude")}rows.push({kind,first:a.segments[0]})
+ }
+ const gap=mk(t=>t>.9&&t<1.1?null:t<1?0:1200),a=O.analyze(gap,2);ok(a.voicedRuns===2,"separate runs");ok(a.segments.every(s=>s.kind==="sustain"),"silence not bridged");ok(a.segments.every(s=>s.end<=.9+1e-8||s.start>=1.1-1e-8),"gap respected");
+ const tiny=[{t:0,p:0},{t:.49,p:0},{t:.5,p:null},{t:.51,p:1200},{t:1,p:1200}];ok(O.analyze(tiny,1).voicedRuns===2,"sub-grid gap");ok(O.analyze(tiny,1).segments.every(s=>s.kind==="sustain"),"no sub-grid false glide");
+ let base=mk(t=>300*t),offset=mk(t=>300*t+50),same=O.agreement(base,base,2),shift=O.agreement(base,offset,2);ok(same.meanAbsoluteCents===0&&same.medianVelocityError===0&&same.voicedOverlap===1,"identity");ok(Math.abs(shift.meanAbsoluteCents-50)<1e-8&&shift.medianVelocityError<1e-7,"offset distinct from velocity");ok(O.agreement(base,mk(()=>null),2).voicedOverlap===0,"missing voice");
+ let rejected=false;try{O.analyze([{t:0,p:0},{t:0,p:200}],1)}catch{rejected=true}ok(rejected,"reject duplicate timestamps");return {checks,rows:rows.map(r=>({kind:r.kind,rateHz:r.first.rateHz,amplitudeCents:r.first.amplitudeCents,rangeCents:r.first.rangeCents}))}
+};
+console.log('Ornament geometry regression:',JSON.stringify(ornamentTests(O)));
