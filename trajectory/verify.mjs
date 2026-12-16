@@ -99,3 +99,22 @@ const ornamentTests=function tests(O){
  let rejected=false;try{O.analyze([{t:0,p:0},{t:0,p:200}],1)}catch{rejected=true}ok(rejected,"reject duplicate timestamps");return {checks,rows:rows.map(r=>({kind:r.kind,rateHz:r.first.rateHz,amplitudeCents:r.first.amplitudeCents,rangeCents:r.first.rangeCents}))}
 };
 console.log('Ornament geometry regression:',JSON.stringify(ornamentTests(O)));
+
+import G from './grammar.mjs';
+const phraseTests=function tests(G,A){
+ let checks=0;const ok=(v,m)=>{if(!v)throw Error(m);checks++},reject=f=>{let b=false;try{f()}catch{b=true}ok(b,"reject bad corpus")};
+ const examples=G.demo(),models=G.train(examples);
+ const a=A.symbolic("S R G P D S'",220,110),b=A.symbolic("S' D P G R S",220,110);
+ let ra=G.rank(models,a.paths[0],a.duration),rb=G.rank(models,b.paths[0],b.duration);
+ ok(ra.decision===examples[0].label,"same-scale ascending fit");ok(rb.decision===examples[1].label,"same-scale descending fit");
+ ok(ra.ranking[0].matchedMotifs.length>0,"motif evidence");ok(ra.margin>.15,"distinct order");
+ let up=A.symbolic("S' R' G' P' D'",440,100),ru=G.rank(models,up.paths[0],up.duration);ok(ru.decision===examples[0].label,"octave and tonic invariant");
+ let gap=A.symbolic("S R - G P",220,90),runs=G.phrases(gap.paths[0],gap.duration);ok(runs.length===2,"rest separates phrase");ok(G.rank(models,gap.paths[0],gap.duration).decision===null,"insufficient no cross-gap transitions");
+ let short=A.symbolic("S R",220,90);ok(G.rank(models,short.paths[0],short.duration).ranking.length===0,"short phrase abstention");
+ let unknown=A.symbolic("S r g m d n S'",220,90);ok(G.rank(models,unknown.paths[0],unknown.duration).decision===null,"unknown phrase abstention");
+ let tie=G.train([{label:"A",doc:a},{label:"B",doc:a}]);ok(G.rank(tie,a.paths[0],a.duration).decision===null,"ambiguous fit abstention");
+ ok(JSON.stringify(ra)===JSON.stringify(G.rank(models,a.paths[0],a.duration)),"deterministic ranking");
+ reject(()=>G.train([]));reject(()=>G.train([{label:"x",doc:a},{label:"x",doc:b}]));reject(()=>G.train([{label:"x",doc:short},{label:"y",doc:b}]));
+ return {checks,ascendingMargin:ra.margin,descendingMargin:rb.margin}
+};
+console.log('Phrase grammar regression:',JSON.stringify(phraseTests(G,A)));
