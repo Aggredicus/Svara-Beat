@@ -24,8 +24,10 @@ function ok(value,message){assert.ok(value,message);checks++}
 try{
  for(const [name,viewport] of Object.entries({desktop:{width:1280,height:800},phonePortrait:{width:412,height:915},phoneLandscape:{width:915,height:412}})){
   const ctx=await browser.newContext({viewport,permissions:['microphone'],acceptDownloads:true});
-  const page=await ctx.newPage(),errors=[],failures=[];
-  page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',req=>{if(req.url().startsWith(base))failures.push(req.url()+': '+req.failure()?.errorText)});
+  const page=await ctx.newPage(),errors=[],failures=[],outbound=[];
+  await page.addInitScript(()=>{const m=navigator.mediaDevices;if(m){const original=m.getUserMedia.bind(m);window.__testTracks=[];m.getUserMedia=async(...args)=>{const s=await original(...args);window.__testTracks.push(...s.getTracks());return s}}});
+  page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith(base))outbound.push(req.url())});
+  page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',req=>{if(req.url().startsWith(base)&&!req.url().includes('csp-probe=1'))failures.push(req.url()+': '+req.failure()?.errorText)});
   page.on('response',res=>{if(res.url().startsWith(base)&&res.status()>=400)failures.push(res.url()+': '+res.status())});
   const $=id=>page.locator('#'+id);
   try{
@@ -33,6 +35,14 @@ try{
    await page.waitForFunction(()=>document.querySelector('#path').options.length===1);
    ok((await $('titleText').innerText()).includes('Foundations'),'Studio initialized');
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal overflow at '+name);
+   await $('academyTab').click();ok(await $('academyList').getByRole('button').count()===36,'36 Academy entries');
+   await $('academyLevel').selectOption('3');ok(await $('academyList').getByRole('button').count()===6,'Academy level filter');
+   await $('academySearch').fill('glide');ok(await $('academyList').getByRole('button').count()===2,'Academy text filter');
+   await $('academyList').getByRole('button',{name:/Slow ascending glide/}).click();
+   ok((await $('titleText').innerText()).includes('Slow ascending glide'),'Academy target loads');
+   await page.getByText('Practice a passage',{exact:true}).click();await $('excerptStart').fill('0.25');await $('excerptEnd').fill('1.25');await $('excerptApply').click();
+   ok((await $('titleText').innerText()).includes('excerpt')&&(await $('meta').innerText()).includes('1.00 s'),'Passage slicing');
+   await $('excerptRestore').click();ok((await $('titleText').innerText())==='Slow ascending glide','Restore full study');
    await $('editorTab').click();await $('addPath').click();ok(await $('path').locator('option').count()===2,'Duplicate path');
    await $('undo').click();ok(await $('path').locator('option').count()===1,'Undo path edit');
    await $('importKind').selectOption('symbolic');await $('importFile').setInputFiles({name:'pattern.txt',mimeType:'text/plain',buffer:Buffer.from('S:4')});
@@ -43,6 +53,23 @@ try{
    await $('practiceTab').click();await $('exercise').selectOption('meend');ok((await $('titleText').innerText()).includes('Meend'),'Load exercise');
    await $('libraryTab').click();await $('library').getByRole('button',{name:'Browser fixture'}).click();ok((await $('titleText').innerText())==='Browser fixture','Reload saved trajectory');
    await $('researchTab').click();await $('inspect').click();ok((await $('analysisOut').innerText()).includes('Scale coverage'),'Analysis panel');
+   const manifest={id:'untrusted-fixture',rights:Object.fromEntries(['composition','lyrics','recording','annotation','code','modelWeights'].map(k=>[k,{status:'not-applicable',evidence:'fixture'}])),publicReleaseApproved:true};
+   await $('manifest').setInputFiles({name:'manifest.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(manifest))});await $('checkRights').click();
+   await page.waitForFunction(()=>document.querySelector('#rightsOut').textContent.includes('publicReleaseApproved'));
+   ok(JSON.parse(await $('rightsOut').innerText()).publicReleaseApproved===false,'Imported declaration never authorizes release');
+   await $('editorTab').click();await $('importKind').selectOption('auto');
+   const hostileTitle='<img src=x onerror="window.__svaraInjected=1">';
+   const doc={format:'STF',version:'0.1',title:hostileTitle,tonicHz:220,duration:1,paths:[[{t:0,p:0},{t:1,p:0}]],pedagogy:{id:'sa-hold'},provenance:{kind:'original-synthetic',rights:'cleared'}};
+   await $('importFile').setInputFiles({name:'hostile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await $('import').click();
+   await page.waitForFunction(t=>document.querySelector('#titleText').textContent===t,hostileTitle);
+   ok(await $('titleText').locator('img').count()===0&&await page.evaluate(()=>window.__svaraInjected===undefined),'Hostile title is text, not HTML');
+   await $('libraryTab').click();await $('save').click();
+   ok(await page.evaluate(()=>{const x=JSON.parse(localStorage.getItem('svara.trajectory.library.v1'))[0];return x.provenance.kind==='private-import'&&x.provenance.rights==='unreviewed'&&x.pedagogy.id===null}),'Forged provenance stripped before storage');
+   await $('editorTab').click();
+   await $('importFile').setInputFiles({name:'malformed.json',mimeType:'application/json',buffer:Buffer.from('{"__proto__":{"polluted":true}}')});await $('import').click();
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Forbidden object key'));
+   ok((await $('titleText').innerText())===hostileTitle&&await page.evaluate(()=>({}).polluted===undefined),'Invalid import leaves current document intact');
+   ok(await page.evaluate(()=>new Promise(resolve=>{let timer=setTimeout(()=>resolve(false),3000);window.addEventListener('securitypolicyviolation',e=>{if(e.violatedDirective==='connect-src'){clearTimeout(timer);resolve(true)}},{once:true});fetch('./studio.html?csp-probe=1').catch(()=>{})})),'CSP blocks unexpected network requests');
    await $('editorTab').click();await $('audioFile').setInputFiles(fixture);await $('transcribe').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Transcription ready'),{},{timeout:30000});
    ok(await $('sourcePlay').isEnabled(),'Local audio decoded and worker completed');
@@ -53,6 +80,8 @@ try{
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');
    ok((await $('pronunciation').innerText())==='—','Pronunciation not fabricated');
    ok(await $('sing').isEnabled(),'Controls released after run');
+   ok(await page.evaluate(()=>window.__testTracks.length>0&&window.__testTracks.every(t=>t.readyState==='ended')),'Microphone tracks released');
+   ok(outbound.length===0,'No external HTTP requests during Studio use: '+outbound.join('; '));
    ok(errors.length===0,'Browser exceptions: '+errors.join('; '));ok(failures.length===0,'Resource failures: '+failures.join('; '));
    await mkdir('test-artifacts',{recursive:true});await page.screenshot({path:'test-artifacts/'+name+'.png',fullPage:true});
    console.log(name+' passed');

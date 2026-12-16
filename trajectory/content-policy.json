@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "policy": "preview-only",
+  "releaseApproval": "blocked-pending-human-review",
+  "codeLicenseFile": "LICENSE",
+  "entries": [
+    {
+      "id": "academy-generated",
+      "path": "trajectory/academy.mjs",
+      "kind": "generated-instructional-patterns",
+      "source": "Repository-authored procedural exercises; no imported recordings or score files",
+      "review": "not expert-reviewed; no third-party corpus included",
+      "distribution": "source-only-preview"
+    },
+    {
+      "id": "classic-chart-library",
+      "path": "index.html",
+      "kind": "pre-existing-charts",
+      "source": "Existing classic practice arrangements and references",
+      "review": "unresolved composition, arrangement and transcription rights",
+      "distribution": "existing-preview-only; do not expand or declare production cleared"
+    },
+    {
+      "id": "external-datasets",
+      "kind": "candidate-sources",
+      "source": "trajectory/README.md",
+      "review": "individual dataset, recording and composition permissions not verified",
+      "distribution": "private local imports only"
+    }
+  ],
+  "externalAssetApprovals": [],
+  "limitations": [
+    "No external corpus or pretrained weights cleared.",
+    "Code license does not establish rights to repertoire or recordings.",
+    "Existing public classic chart rights are unresolved. No production clearance is claimed."
+  ]
+}

@@ -22,10 +22,11 @@ import A from './advanced.mjs';
 import D from './datasets.mjs';
 import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../studio.html',import.meta.url),'utf8');
-for(const m of html.matchAll(/^import\s+\w+\s+from\s+['"](.+?)['"];?$/gm))await import(new URL(m[1],new URL('../studio.html',import.meta.url)));
+const studioSource=readFileSync(new URL('../studio.mjs',import.meta.url),'utf8');
+for(const m of studioSource.matchAll(/^import\s+\w+\s+from\s+['"](.+?)['"];?$/gm))await import(new URL(m[1],new URL('../studio.html',import.meta.url)));
 const integration=function integration(E,A,D,html){
  let count=0;const ok=(x,m)=>{if(!x)throw Error(m);count++},reject=f=>{let yes=false;try{f()}catch{yes=true}ok(yes,"malformed data rejected")};
- let script=html.split('<script type="module">')[1].split('</script>')[0],ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
+ let script=studioSource,ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
  ok(new Set(ids).size===ids.length,"unique DOM IDs");for(let m of script.matchAll(/\$\('([^']+)'\)/g))ok(ids.includes(m[1]),"missing DOM id "+m[1]);
  new Function(script.replace(/^\s*import .+$/gm,""));ok(true,"studio script syntax");
  let d=D.saraga("0\t220\n0.5\t0\n1\t440",220);ok(d.raw[2].p===1200&&d.raw[1].p===null,"pitch and unvoiced");ok(d.provenance.rights==="restricted/unreviewed","restricted data");
