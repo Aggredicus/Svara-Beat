@@ -26,7 +26,7 @@ const security = (function security(E,A){
    const allowed=["not-applicable",...common,...(k==="code"?["GPL-3.0-only","GPL-3.0-or-later","MIT","Apache-2.0","BSD-2-Clause","BSD-3-Clause"]:[])];
    if(!allowed.includes(x.status))errors.push(k+": unsupported or restricted rights");
    if(typeof x.evidence!=="string"||!x.evidence.trim())errors.push(k+": evidence required");
-   if(x.status==="CC-BY-4.0"&&(typeof x.attribution!=="string"||!x.attribution.trim()))errors.push(k+": attribution required");
+   if(x.status==="CC-BY-4.0"){if(typeof x.attribution!=="string"||!x.attribution.trim())errors.push(k+": attribution required");if(x.licenseUrl!=="https://creativecommons.org/licenses/by/4.0/"&&x.licenseUrl!=="https://creativecommons.org/licenses/by/4.0/legalcode")errors.push(k+": canonical license URL required");if(typeof x.changes!=="string"||!x.changes.trim())errors.push(k+": changes or no-changes declaration required") }
    if(x.status!=="not-applicable")evidence.push(k);
    if(x.status==="written-permission"&&(!Array.isArray(x.permissions)||!["redistribute","adapt","commercial-use"].every(p=>x.permissions.includes(p))))errors.push(k+": explicit redistribution, adaptation and commercial permission needed");
   }
