@@ -164,3 +164,10 @@ const conversionTests=function tests(X,E){
  return {checks,observedSamples:p.raw.length,missingSpans:p.sourceExcerpt.missingIntervals.length,annotations:a.length}
 };
 console.log('Source conversion regression:',JSON.stringify(conversionTests(X,E)));
+
+import SourceAcademy from './academy.mjs';
+import SourceSecurity from './security.mjs';
+const sourceMetaFixture=X.f0("10 220\n10.1 220\n10.2 440",{start:10,end:10.2,sa:220});
+if(SourceAcademy.slice(sourceMetaFixture,0,.15).sourceExcerpt!==undefined)throw Error("Nested practice slice must not claim stale source alignment");
+let rejectedSourceMeta=false;try{SourceSecurity.document({...sourceMetaFixture,sourceExcerpt:{...sourceMetaFixture.sourceExcerpt,selectedRows:999}})}catch{rejectedSourceMeta=true}if(!rejectedSourceMeta)throw Error("Invalid source excerpt metadata accepted");
+console.log("Source metadata validation and nested slice checks passed");
