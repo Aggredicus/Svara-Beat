@@ -53,6 +53,10 @@ try{
    await $('practiceTab').click();await $('exercise').selectOption('meend');ok((await $('titleText').innerText()).includes('Meend'),'Load exercise');
    await $('libraryTab').click();await $('library').getByRole('button',{name:'Browser fixture'}).click();ok((await $('titleText').innerText())==='Browser fixture','Reload saved trajectory');
    await $('researchTab').click();await $('inspect').click();ok((await $('analysisOut').innerText()).includes('Scale coverage'),'Analysis panel');
+   ok((await $('ornamentSummary').innerText()).includes('analysis segments'),'Ornament geometry summary');
+   ok(await $('ornamentOverlay').isChecked(),'Geometry overlay enabled');
+   await $('ornamentOverlay').uncheck();ok(!(await $('ornamentOverlay').isChecked()),'Overlay toggle');
+   await $('performanceGeometry').click();ok((await $('comparePerformance').innerText()).includes('Sing a performance'),'No fabricated performance comparison');
    const manifest={id:'untrusted-fixture',rights:Object.fromEntries(['composition','lyrics','recording','annotation','code','modelWeights'].map(k=>[k,{status:'not-applicable',evidence:'fixture'}])),publicReleaseApproved:true};
    await $('manifest').setInputFiles({name:'manifest.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(manifest))});await $('checkRights').click();
    await page.waitForFunction(()=>document.querySelector('#rightsOut').textContent.includes('publicReleaseApproved'));
@@ -91,6 +95,9 @@ try{
    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');
+   await $('researchTab').click();await $('performanceGeometry').click();
+   ok((await $('comparePerformance').innerText()).includes('voicedOverlap'),'Timestamped performance geometry comparison');
+   await $('practiceTab').click();
    ok((await $('audioDiagnostics').innerText()).includes('AudioWorklet + worker'),'Dedicated audio capture and worker active');
    ok(/\b[1-9]\d* pitch frames\b/.test(await $('audioDiagnostics').innerText()),'Audio frame diagnostics');
    ok((await $('pronunciation').innerText())==='—','Pronunciation not fabricated');
