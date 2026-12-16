@@ -74,6 +74,19 @@ try{
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Transcription ready'),{},{timeout:30000});
    ok(await $('sourcePlay').isEnabled(),'Local audio decoded and worker completed');
    ok((await $('meta').innerText()).includes('4.00 s'),'Expected fixture duration');
+   await $('reviewPitch').click();ok((await $('pitchReview').innerText()).includes('proposed octave corrections'),'Pitch evidence review');
+   ok(await $('applyPitch').isDisabled(),'Clean synthetic voice has no proposed octave corrections');
+   if(name==='desktop'){
+    const raw=Array.from({length:41},(_,i)=>({t:i/40,p:i===20?1200:0,confidence:i===20?.4:.95}));
+    const stf={format:'STF',version:'0.1',title:'Octave fixture',tonicHz:220,duration:1,paths:[raw],raw};
+    await $('importKind').selectOption('auto');await $('importFile').setInputFiles({name:'octave.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(stf))});await $('import').click();
+    await page.waitForFunction(()=>document.querySelector('#titleText').textContent==='Octave fixture');
+    await $('reviewPitch').click();ok((await $('pitchReview').innerText()).includes('1 proposed'),'Octave proposal shown');
+    await $('applyPitch').click();ok(await $('path').locator('option').count()===2,'Reconstructed alternative added');
+    await $('undo').click();ok(await $('path').locator('option').count()===1,'Reconstruction undo preserves original');
+    await $('audioFile').setInputFiles(fixture);await $('transcribe').click();
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Transcription ready'),{},{timeout:30000});
+   }
    await $('practiceTab').click();await $('sing').click();
    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
