@@ -1,0 +1,47 @@
+# Svara Trajectory Studio — checkpoint specification
+
+## Run
+Serve repository root via HTTPS or localhost. Open studio.html. No remote inference or credentials required. The classic game is separate. Use headphones and calibrate Sa manually. Upload decoding depends on browser codecs; worker is local. Cancel terminates analysis. Saved trajectories are limited by browser storage; audio remains in memory.
+
+## STF 0.1
+JSON: format "STF", version "0.1", title (up to 160 chars), tonicHz (55–880), duration (0–300 seconds, positive), paths (1–8 arrays of 2–20,000 time-ordered control points spanning 0 to duration). A point is {t: seconds, p: cents or null, confidence?: 0–1}. Null marks unvoiced/unknown, not zero cents. Optional raw array preserves measured F0 using the same representation and required confidence. Optional provenance and pedagogy metadata are descriptive, not authentication. Imports are private/unreviewed. This version does not yet define tala, lyrics, phonemes or graph branches beyond whole-path alternatives. Interpolation is linear only between voiced endpoints. CSV import/export: time,hz with zero Hz meaning unvoiced; Sa is supplied by user. Exported CSV uses raw samples when available; otherwise selected path. STF retains all paths and raw samples. Compression preserves sampled-point vertical tolerance and silence transitions, not unseen intermediate acoustic detail.
+
+## Algorithms
+YIN-style cumulative mean normalized difference with parabolic lag refinement; heuristic confidence. Offline frames: 75 ms centered windows, 25 ms hop, local worker, manually selected tonic, channel averaging. Live: Web Audio analyser, causal windows and approximate half-window compensation. Synthesized guide uses interpolated frequency automation. Score: 45/25/20/10 rubric; pronunciation ungraded; remaining metrics renormalized to 90% graded weight. Rhythm is voiced onset matching only; intonation measures pitch-increment similarity, not expert gamaka quality. Alternative paths are scored globally and best path selected. Practice-only grades, no public verified rank. Original exercise contours are illustrations, not authoritative raga or ornament definitions.
+
+## Source registry (candidates only; no bulk ingestion or redistribution performed)
+| Source | Proposed adapter/use | Rights status / release gate |
+| --- | --- | --- |
+| [IDTAP](https://swara.studio/) | JSON trajectory interoperability | verify each transcription/recording |
+| [ROD](https://zenodo.org/records/17851882) | ornament timing benchmarks | verify release license and underlying rights |
+| [Saraga](https://mtg.github.io/saraga/) | F0/tala/phrase research | NC restrictions; segregate |
+| [SargamBench](https://zenodo.org/records/21904267) | symbolic grammar/lyrics | verify release and composition rights |
+| [Sanidha](https://ccml.gtcmt.gatech.edu/data/Sanidha/) | clean vocals / stems | access and rights confirmation |
+| [Carnatic Varnam](https://zenodo.org/records/7726167) | multi-rendition YAML | NC/ND restrictions; segregate |
+| [SwarLekh](https://github.com/rishavpunatar/swarlekh) | benchmark pitch and notation | code/weights/content separate |
+| [SBT](https://mtg.github.io/IAM-tutorial-ismir22/melodic_analysis/melodic-transcription.html) | reversible descriptive notation | verify code and data |
+| [SANGEET](https://github.com/cmisra/Sangeet) | XML import | verify annotations and composition |
+| [Bandish-to-Notation](https://github.com/GovindaMadhava/Bandish-to-Notation) | aligned lyrics/beats | verify rights |
+| [SwarGanga](https://www.swarganga.org/) | repertoire discovery | no scraping or redistribution assumed |
+| [Bandish Bank](https://baithak.org/the-bandish-bank-project/) | contributor outreach | individual permission |
+| [Raga recognition](https://zenodo.org/records/7278506) | model evaluation | verify rights |
+| [Melodic similarity](https://zenodo.org/records/16631794) | phrase matching benchmark | verify rights |
+| [compIAM](https://github.com/MTG/compIAM) | algorithm baselines | separate model/data rights |
+| Riyaz | consumer UX benchmark | no proprietary assets/code |
+
+Public releases must independently clear compositions, lyrics, recordings, annotations, code and model weights. Existing classic charts are untouched; their redistribution documentation remains unresolved. New exercises generated in code; no external audio or corpus added.
+
+## Evidence
+Run node trajectory/verify.mjs (no packages). During implementation, 186 synthetic assertions passed on the exact engine source; 129 harmonic tone tests, worst absolute error 1.4524 cents. Compression 300 to 35 samples, 5-cent sampled tolerance. Classic regression prefix (before SQLite) passed 3685 assertions using existing test logic in a JS sandbox. Full Node SQLite suite and real browser/microphone tests not executed in that sandbox. No real-singer accuracy, device latency or superiority benchmark yet.
+
+## Remaining work
+- Real browser, phone and microphone tests; measure latency/FPS.
+- AudioWorklet, neural/ensemble pitch, automatic tonic and source separation; compare against real data.
+- Formal STF schema, migration, broader adapters, tala/phoneme/ornament annotations, uncertainty and grammar-aware recognition.
+- Expert-approved exercises, raga pedagogy, verified alternative paths, adaptive lessons.
+- Rights manifest validation and authorized corpus ingestion; actual research benchmark runner, artist/composition-disjoint splits.
+- Full rhythm and language assessment; robust scoring calibration; verified opt-in leaderboard backend.
+- Offline caching, IndexedDB for larger projects, accessibility testing, security review.
+- Resolve classic chart rights before approving a production release.
+
+Manual ownership plan: audio/DSP owns engine and worker; format/data owns STF validation and adapters; gameplay/UX owns studio and integration; research/QA owns regression and rights registry. These were fixed responsibilities, not independently executed agents. Review and human approval required before merging.
