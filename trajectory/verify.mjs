@@ -62,3 +62,26 @@ const echoRegression=function regression(Q){
  return {checks,rows};
 };
 console.log('Echo regression:',JSON.stringify(echoRegression(Q)));
+
+import R from './reconstruction.mjs';
+const reconstructionTests=function tests(R){
+ let checks=0;const ok=(v,m)=>{if(!v)throw Error(m);checks++};
+ const make=(fn,n=81)=>Array.from({length:n},(_,i)=>({t:i*.025,p:fn(i),confidence:.95}));
+ const truePitch=i=>400+100*Math.sin(i*.025*2*Math.PI*4)+i*2;
+ const truth=make(truePitch),raw=truth.map(q=>({...q}));
+ for(let i of [16,17,45,46,47]){raw[i].p+=i<30?1200:-1200;raw[i].confidence=.4}
+ const before=JSON.stringify(raw),x=R.reconstruct(raw,2);
+ ok(x.changes.length===5,"five octave errors recovered");
+ ok(JSON.stringify(raw)===before,"raw immutable");
+ ok(x.points.every((q,i)=>q.t===raw[i].t),"timestamp invariant");
+ ok(x.points.every((q,i)=>Math.abs(q.p-truth[i].p)<1e-8),"exact ornament preservation");
+ const leap=make(i=>i<20?0:1200);for(let i=20;i<24;i++)leap[i].confidence=.4;ok(R.reconstruct(leap,2).changes.length===0,"intentional sustained octave");
+ const high=make(i=>i===20?1200:0);ok(R.reconstruct(high,2).changes.length===0,"trusted brief leap preserved");
+ const gap=make(i=>i>=20&&i<24?null:200);ok(R.reconstruct(gap,2).points.every((q,i)=>q.p===gap[i].p),"silence unchanged");
+ const smooth=make(i=>500*Math.sin(i*.025*2*Math.PI*5));for(let i=0;i<smooth.length;i++)smooth[i].confidence=.5;ok(R.reconstruct(smooth,2).changes.length===0,"low confidence ornament not smoothed");
+ const long=make(i=>i>=20&&i<28?1200:0);for(let i=20;i<28;i++)long[i].confidence=.4;ok(R.reconstruct(long,2).changes.length===0,"long excursion preserved");
+ const edge=make(i=>i===0?1200:0);edge[0].confidence=.4;ok(R.reconstruct(edge,2).changes.length===0,"unanchored edge preserved");
+ let rejected=false;try{R.reconstruct([{t:0,p:0,confidence:.9},{t:0,p:0,confidence:.9}],1)}catch{rejected=true}ok(rejected,"invalid times rejected");
+ return {checks,corrected:x.changes.length}
+};
+console.log('Reconstruction regression:',JSON.stringify(reconstructionTests(R)));
