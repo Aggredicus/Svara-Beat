@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,lstatSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import E from './engine.mjs';
 import A from './advanced.mjs';
@@ -32,9 +34,11 @@ ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(html),'No inline script');
 ok(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/.test(script),'No dynamic HTML sinks in Studio module');
 ok(!/\b(?:eval|Function)\s*\(/.test(script),'No dynamic code execution in Studio module');
 ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\s*\(/.test(script),'No explicit external networking in Studio module');
-const isAsset=p=>/\.(?:mp3|wav|flac|ogg|m4a|aac|opus|mp4|webm|mov|mid|midi|musicxml|mxl|onnx|safetensors|pt|pth|tflite|h5|npz|npy|zip|tar|gz|7z|rar)$/i.test(p)||/(?:^|\/)(?:datasets?|corpora|models?|public-content|assets|content)\//i.test(p);
+const isAsset=p=>p==='index.html'||/\.(?:mp3|wav|flac|ogg|m4a|aac|opus|mp4|webm|mov|mid|midi|musicxml|mxl|onnx|safetensors|pt|pth|tflite|h5|npz|npy|zip|tar|gz|7z|rar|csv|tsv|f0|pitch|textgrid)$/i.test(p)||/(?:^|\/)(?:datasets?|corpora|models?|public-content|assets|content)\//i.test(p);
+const secretPatterns=[/\bgh[pousr]_[A-Za-z0-9]{30,}\b/,/\bgithub_pat_[A-Za-z0-9_]{30,}\b/,/\bAKIA[A-Z0-9]{16}\b/,/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/];
+const rootPath=fileURLToPath(root);
 const pos=process.argv.indexOf('--base');
-if(pos!==-1){const base=process.argv[pos+1];ok(/^[a-f0-9]{40}$/.test(base),'Valid immutable base commit');const diff=execFileSync('git',['diff','--name-only','-z','--diff-filter=AMRC',base,'HEAD'],{encoding:'utf8',cwd:new URL('../',import.meta.url)}).split('\0').filter(Boolean);const blocked=diff.filter(isAsset);ok(!blocked.length,'New or modified content assets need human rights review: '+blocked.join(', '));console.log('Changed asset policy checked against '+base+'; '+diff.length+' paths');}
+if(pos!==-1){const base=process.argv[pos+1];ok(/^[a-f0-9]{40}$/.test(base),'Valid immutable base commit');const diff=execFileSync('git',['diff','--name-only','-z','--diff-filter=AMRC',base,'HEAD'],{encoding:'utf8',cwd:new URL('../',import.meta.url)}).split('\0').filter(Boolean);const blocked=diff.filter(isAsset);ok(!blocked.length,'New or modified content assets or classic chart source need human rights review: '+blocked.join(', '));for(const p of diff){const full=resolve(rootPath,p),st=lstatSync(full);ok(st.isFile()&&!st.isSymbolicLink(),'No new symlink or special file: '+p);ok(!/(?:^|\/)(?:\.env(?:\..*)?|id_rsa|id_ed25519)$/i.test(p),'No credential files: '+p);if(st.size<=5*1024*1024){const content=readFileSync(full,'utf8');ok(!secretPatterns.some(re=>re.test(content)),'Possible secret in changed file: '+p+' (value suppressed)')}}try{execFileSync('git',['diff','--check',base,'HEAD'],{cwd:rootPath,stdio:'pipe'});ok(true,'No whitespace errors')}catch{throw Error('git diff --check failed; inspect locally without exposing sensitive values')}console.log('Changed asset policy checked against '+base+'; '+diff.length+' paths');}
 else console.log('Local quality checks only; pass --base <40-character commit SHA> for changed-content gate.');
 if(process.argv.includes('--production'))throw Error('Production blocked: classic repertoire rights and external datasets are not cleared.');
 console.log('Quality/security/rights-policy assertions: '+checks+' (not a legal clearance or complete security audit)');
