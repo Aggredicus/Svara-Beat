@@ -147,6 +147,7 @@ $('inspect').onclick=()=>{try{inspect()}catch(e){sayError(e)}};$('exportAnalysis
 async function readJSON(id){const f=$(id).files[0];if(!f||f.size>10*1024*1024)throw Error('Choose JSON under 10 MB');return S.parse(await f.text())}
 $('compare').onclick=async()=>{try{let ref=A.validateMetadata(await readJSON('reference')),rebased=A.rebase(ref,doc.tonicHz);if(Math.abs(rebased.duration-doc.duration)>.025)throw Error('Align duration before comparing');let result=A.evaluate(rebased.raw||rebased.paths[0],currentPath());$('benchmarkOut').textContent=JSON.stringify(result)+' · Reference quality is user-supplied; no expert verification.'}catch(e){$('benchmarkOut').textContent=e.message}};
 $('checkRights').onclick=async()=>{try{$('rightsOut').textContent=JSON.stringify(S.rightsReview(await readJSON('manifest')),null,2)}catch(e){$('rightsOut').textContent=e.message}};
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(echoMode==='calibrated'&&(starting||running)){stop(false);status('Audio device changed; restart to recalibrate.')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||starting)){stop(false);status('Practice stopped because the page was hidden.')}});
 window.addEventListener('pagehide',()=>{stop(false);if(job)finishJob();ctx?.close().catch(()=>{})});
 const progressKey='svara.academy.progress.v1';
