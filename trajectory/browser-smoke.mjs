@@ -78,6 +78,8 @@ try{
    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');
+   ok((await $('audioDiagnostics').innerText()).includes('AudioWorklet + worker'),'Dedicated audio capture and worker active');
+   ok(/\b[1-9]\d* pitch frames\b/.test(await $('audioDiagnostics').innerText()),'Audio frame diagnostics');
    ok((await $('pronunciation').innerText())==='—','Pronunciation not fabricated');
    ok(await $('sing').isEnabled(),'Controls released after run');
    ok(await page.evaluate(()=>window.__testTracks.length>0&&window.__testTracks.every(t=>t.readyState==='ended')),'Microphone tracks released');
