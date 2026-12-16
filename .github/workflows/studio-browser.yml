@@ -1,0 +1,34 @@
+name: Studio browser smoke
+on:
+  pull_request:
+  push:
+    branches: [main, feature/studio-browser-quality]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.0
+      - run: npx playwright install --with-deps chromium
+      - name: Run local static site and browser tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/svara-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8765/studio.html > /dev/null; then break; fi
+            sleep 1
+          done
+          node trajectory/browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-browser-screenshots
+          path: test-artifacts/
+          if-no-files-found: ignore
