@@ -58,6 +58,10 @@ try{
    await $('grammarAnalyze').click();ok((await $('grammarResult').innerText()).includes('transitions'),'Phrase analysis displayed');
    ok(await $('grammarExport').isEnabled(),'Phrase result export enabled');
    await $('grammarClear').click();ok(await $('grammarExport').isDisabled()&&(await $('grammarStatus').innerText())==='No model loaded.','Private grammar model cleared');
+   await $('corpusDemo').click();ok((await $('corpusResult').innerText()).includes('Grammar accuracy: 100.0%'),'Synthetic held-out grammar evaluation');
+   ok((await $('corpusResult').innerText()).includes('octave-error-fixture | pitch 0.0% | chroma 100.0%'),'Pitch vs chroma benchmark distinction');
+   ok(await $('corpusExport').isEnabled(),'Corpus report export available');
+   await $('corpusClear').click();ok(await $('corpusExport').isDisabled(),'Private corpus results cleared');
    ok(await $('ornamentOverlay').isChecked(),'Geometry overlay enabled');
    await $('ornamentOverlay').uncheck();ok(!(await $('ornamentOverlay').isChecked()),'Overlay toggle');
    await $('performanceGeometry').click();ok((await $('comparePerformance').innerText()).includes('Sing a performance'),'No fabricated performance comparison');

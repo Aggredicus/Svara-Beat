@@ -118,3 +118,30 @@ const phraseTests=function tests(G,A){
  return {checks,ascendingMargin:ra.margin,descendingMargin:rb.margin}
 };
 console.log('Phrase grammar regression:',JSON.stringify(phraseTests(G,A)));
+
+import C from './corpus.mjs';
+const corpusTests=function checks(C,A){
+ let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++},bad=(fn,part)=>{let msg="";try{fn()}catch(e){msg=e.message}ok(msg.includes(part),"Expected "+part+" got "+msg)};
+ const piece=(text,bpm)=>A.symbolic(text,220,bpm);
+ const records=[
+  {id:"a1",artist:"a",composition:"c1",recording:"r1",label:"rise",split:"train",doc:piece("S R G P D S'",90)},
+  {id:"b1",artist:"b",composition:"c2",recording:"r2",label:"fall",split:"train",doc:piece("S' D P G R S",90)},
+  {id:"a2",artist:"c",composition:"c3",recording:"r3",label:"rise",split:"test",doc:piece("S R G P D S'",110)},
+  {id:"b2",artist:"d",composition:"c4",recording:"r4",label:"fall",split:"test",doc:piece("S' D P G R S",110)}
+ ];
+ for(const x of records.filter(x=>x.split==="test")){x.estimates=[{method:"identity",doc:JSON.parse(JSON.stringify(x.doc))},{method:"octave-error",doc:{...x.doc,paths:x.doc.paths.map(p=>p.map(q=>({...q,p:q.p===null?null:q.p+1200})))}}]}
+ const bundle={format:"SvaraCorpus",version:"0.1",kind:"synthetic",records},copy=()=>JSON.parse(JSON.stringify(bundle));
+ const p=C.prepare(bundle),report=C.evaluate(p);
+ ok(p.summary.train===2&&p.summary.test===2,"split sizes");ok(!p.summary.publicReleaseApproved,"rights not approved");ok(report.grammar.accuracy===1&&report.grammar.coverage===1,"held-out grammar");ok(report.pitch[0].microPitchAccuracy25===1,"identity accuracy");ok(report.pitch[1].microPitchAccuracy25===0&&report.pitch[1].microChromaAccuracy25===1,"octave vs chroma");ok(report.pitch[1].microVoicingF1===1,"voicing");ok(JSON.stringify(report)===JSON.stringify(C.evaluate(C.prepare(bundle))),"determinism");
+ for(const key of ["artist","composition","recording"]){let q=copy();q.records[2][key]=q.records[0][key].toUpperCase();bad(()=>C.prepare(q),"Train/test leakage")}
+ let q=copy();q.records[2].doc=q.records[0].doc;q.records[2].estimates=[];bad(()=>C.prepare(q),"identical reference contour");
+ q=copy();q.records[3].estimates.pop();bad(()=>C.evaluate(C.prepare(q)),"same held-out records");
+ q=copy();q.records[3].label="unknown";bad(()=>C.evaluate(C.prepare(q)),"absent from training");
+ q=copy();q.records[2].id=q.records[0].id;bad(()=>C.prepare(q),"Duplicate record ID");
+ q=copy();q.records[2].estimates[0].doc.duration+=1;bad(()=>C.prepare(q),"span full duration");
+ q=copy();q.records[2].doc.provenance={kind:"original-synthetic",rights:"approved"};ok(C.prepare(q).records[2].doc.provenance.rights==="unreviewed","untrusted rights stripped");
+ const d=piece("S - R G",90),silent={...d,paths:[d.paths[0].map(q=>({...q,p:null}))]};const m=C.pitchMetrics(d,silent);ok(m.fn>0&&m.tp===0&&m.rawPitchAccuracy25===0&&m.voicingF1===0,"missed voice");
+ const trans={...d,tonicHz:440,paths:d.paths.map(p=>p.map(q=>({...q,p:q.p===null?null:q.p-1200})))};ok(C.pitchMetrics(d,trans).rawPitchAccuracy25===1,"absolute Hz tonic rebase");
+ return {checks:n,grammarAccuracy:report.grammar.accuracy,methods:report.pitch.map(x=>({method:x.method,pitch:x.microPitchAccuracy25,chroma:x.microChromaAccuracy25,voicing:x.microVoicingF1}))}
+};
+console.log('Corpus regression:',JSON.stringify(corpusTests(C,A)));

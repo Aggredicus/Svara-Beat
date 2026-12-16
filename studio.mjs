@@ -7,6 +7,7 @@ import Q from './trajectory/echo.mjs';
 import R from './trajectory/reconstruction.mjs';
 import O from './trajectory/ornaments.mjs';
 import G from './trajectory/grammar.mjs';
+import C from './trajectory/corpus.mjs';
 const $=id=>document.getElementById(id), canvas=$('chart'),g=canvas.getContext('2d');
 let doc=E.exercise(),frames=[],undoStack=[],ctx=null,stream=null,analyser=null,input=null,nodes=[],running=null,raf=0,job=null,jobId=0,source=null,sourceNode=null,lastSample=-1,replayStart=0,starting=false,epoch=0,selectedPath=0,view=null,bounds=[-200,900],lastResult=null,lastAnalysis=null,capture=null,liveWorker=null,liveTransport='inactive',liveStats=null,accompanimentBus=null,echoMode='raw',echoReport='',calibrationWait=null;
 const status=t=>$('status').textContent=t;
@@ -165,6 +166,18 @@ $('grammarAnalyze').onclick=()=>{try{if(running||starting||job||replayStart)thro
 $('grammarExport').onclick=()=>{if(grammarResult)download('phrase-analysis.json',JSON.stringify(grammarResult,null,2),'application/json')};
 function inspect(){const geometry=O.analyze(currentPath(),doc.duration);showOrnaments(geometry);lastAnalysis={scale:A.grammar(currentPath(),doc.duration,$('profile').value),ornaments:geometry.segments,ornamentGeometry:geometry,annotations:doc.annotations||[],tonicCandidates:A.tonicCandidates(doc.raw||[],doc.tonicHz)};const {scale,ornaments,annotations,tonicCandidates}=lastAnalysis;$('analysisOut').textContent='Scale coverage: '+(scale.coverage??0).toFixed(1)+'% · '+scale.warning+'\nPitch events: '+scale.notes.length+' · Imported annotations: '+annotations.length+'\n'+ornaments.slice(0,40).map(q=>q.start.toFixed(2)+'s '+q.kind+' | '+Math.round(q.rangeCents)+'¢ | '+q.turns+' turns').join('\n')+(ornaments.length>40?'\nMore segments in export.':'')+'\nTransition counts: '+JSON.stringify(scale.transitions)+'\nTonic candidates: '+tonicCandidates.map(q=>q.hz.toFixed(2)+' Hz').join(', ');return lastAnalysis}
 $('inspect').onclick=()=>{try{inspect()}catch(e){sayError(e)}};$('exportAnalysis').onclick=()=>{try{download('trajectory-analysis.json',JSON.stringify(inspect(),null,2),'application/json')}catch(e){sayError(e)}};
+let corpusReport=null,corpusEpoch=0;
+function corpusTemplate(){
+ const examples=[['rise-train','rise','train',"S R G P D S'",90],['fall-train','fall','train',"S' D P G R S",90],['rise-test','rise','test',"S R G P D S'",110],['fall-test','fall','test',"S' D P G R S",110]];
+ return {format:'SvaraCorpus',version:'0.1',kind:'synthetic',records:examples.map(([id,label,split,notes,bpm],i)=>{const d=A.symbolic(notes,220,bpm);return {id,artist:'synthetic-artist-'+i,composition:'synthetic-composition-'+i,recording:'synthetic-recording-'+i,label,split,doc:d,...(split==='test'?{estimates:[{method:'identity-fixture',doc:d},{method:'octave-error-fixture',doc:{...d,paths:d.paths.map(p=>p.map(q=>({...q,p:q.p===null?null:q.p+1200})))}}]}:{})}})};
+}
+function clearCorpus(){corpusEpoch++;corpusReport=null;$('corpusResult').textContent='No corpus evaluated.';$('corpusExport').disabled=true}
+function runCorpus(bundle,ticket){if(ticket!==corpusEpoch)return;const prepared=C.prepare(bundle),result=C.evaluate(prepared);corpusReport=result;const pct=x=>x===null?'not applicable':(100*x).toFixed(1)+'%';$('corpusResult').textContent='Declared corpus: '+result.kind+' (unverified)\nTrain '+result.split.train+' · Held-out '+result.split.test+' · '+result.split.points+' combined points\nGrammar accuracy: '+pct(result.grammar.accuracy)+' · non-abstained coverage: '+pct(result.grammar.coverage)+'\n'+result.pitch.map(m=>m.method+' | pitch '+pct(m.microPitchAccuracy25)+' | chroma '+pct(m.microChromaAccuracy25)+' | voicing F1 '+pct(m.microVoicingF1)).join('\n')+'\n'+result.notice;$('corpusExport').disabled=false}
+$('corpusTemplate').onclick=()=>download('svara-corpus-synthetic-example.json',JSON.stringify(corpusTemplate(),null,2),'application/json');
+$('corpusDemo').onclick=()=>{clearCorpus();try{runCorpus(corpusTemplate(),corpusEpoch)}catch(e){$('corpusResult').textContent=e.message}};
+$('corpusEvaluate').onclick=async()=>{clearCorpus();const ticket=corpusEpoch;try{const json=await readJSON('corpusFile');runCorpus(json,ticket)}catch(e){if(ticket===corpusEpoch)$('corpusResult').textContent='Corpus rejected: '+e.message}};
+$('corpusClear').onclick=()=>{clearCorpus();$('corpusFile').value=''};
+$('corpusExport').onclick=()=>{if(corpusReport)download('svara-corpus-report.json',JSON.stringify(corpusReport,null,2),'application/json')};
 async function readJSON(id){const f=$(id).files[0];if(!f||f.size>10*1024*1024)throw Error('Choose JSON under 10 MB');return S.parse(await f.text())}
 $('compare').onclick=async()=>{try{let ref=A.validateMetadata(await readJSON('reference')),rebased=A.rebase(ref,doc.tonicHz);if(Math.abs(rebased.duration-doc.duration)>.025)throw Error('Align duration before comparing');let result=A.evaluate(rebased.raw||rebased.paths[0],currentPath());$('benchmarkOut').textContent=JSON.stringify(result)+' · Reference quality is user-supplied; no expert verification.'}catch(e){$('benchmarkOut').textContent=e.message}};
 $('checkRights').onclick=async()=>{try{$('rightsOut').textContent=JSON.stringify(S.rightsReview(await readJSON('manifest')),null,2)}catch(e){$('rightsOut').textContent=e.message}};
