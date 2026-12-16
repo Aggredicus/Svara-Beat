@@ -37,3 +37,6 @@ const integration=function integration(E,A,D,html){
  return {count,worstFast,worstEnsemble}
 };
 console.log('Studio integration:',JSON.stringify(integration(E,A,D,html)));
+
+import {FrameWindow} from './streaming.mjs';
+let windowChecks=0;for(const rate of [8000,16000,44100,48000,96000]){const w=new FrameWindow(rate),data=Float32Array.from({length:w.size+8*w.hop},(_,i)=>i);let count=0;for(let i=0;i<data.length;i+=128)w.push(data.subarray(i,i+128),i,(end,snapshot)=>{const x=snapshot();if(x.length!==w.size||x[0]!==end-w.size||x.at(-1)!==end-1||end!==w.size+count*w.hop)throw Error('Audio window integrity');count++;windowChecks++});if(count!==9)throw Error('Incorrect frame count');w.push(new Float32Array(w.size-1),data.length+10,()=>{throw Error('Discontinuous capture not reset')});w.push(new Float32Array(1),data.length+10+w.size-1,end=>{if(end!==data.length+10+w.size)throw Error('Incorrect discontinuity timestamp');windowChecks++})}console.log('Streaming window assertions:',windowChecks);
