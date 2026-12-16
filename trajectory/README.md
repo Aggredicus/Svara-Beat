@@ -61,3 +61,7 @@ Live capture prefers an AudioWorklet with 75 ms windows and 25 ms hops, timestam
 ## Accompaniment echo control
 
 See [Issue #6 engineering record](./ECHO-CONTROL.md) for mathematics, modes, acceptance tests, privacy and rollback. Auto requests browser echo cancellation with accompaniment. Experimental calibrated subtraction uses the actual mix and freezes its fitted acoustic path during singing. No score alignment correction is applied.
+
+## Review-only octave reconstruction
+
+The editor's Review pitch errors control uses a bounded minimum-cost three-state octave lattice (0, ±1200 cents) on short low-confidence voiced islands bounded by reliable observations. It requires confidence <0.75 inside, ≥0.75 at both anchors, span ≤150 ms, anchor difference ≤350 cents, and every proposed point within 100 cents of interpolated anchor trend after an octave shift. It preserves silence, timestamps, raw measurements and reliable or sustained leaps; it never snaps to a target/raga or changes live scores. Accepting creates an additional path (max eight) and records correction evidence; undo restores the prior document. Costs/confidence are heuristics, not calibrated posterior probabilities. A short intentional low-confidence octave excursion can still be misidentified; review before accepting. Synthetic tests are not expert-vocal validation. No external model or corpus introduced.
