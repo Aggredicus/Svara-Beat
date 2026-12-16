@@ -40,3 +40,25 @@ console.log('Studio integration:',JSON.stringify(integration(E,A,D,html)));
 
 import {FrameWindow} from './streaming.mjs';
 let windowChecks=0;for(const rate of [8000,16000,44100,48000,96000]){const w=new FrameWindow(rate),data=Float32Array.from({length:w.size+8*w.hop},(_,i)=>i);let count=0;for(let i=0;i<data.length;i+=128)w.push(data.subarray(i,i+128),i,(end,snapshot)=>{const x=snapshot();if(x.length!==w.size||x[0]!==end-w.size||x.at(-1)!==end-1||end!==w.size+count*w.hop)throw Error('Audio window integrity');count++;windowChecks++});if(count!==9)throw Error('Incorrect frame count');w.push(new Float32Array(w.size-1),data.length+10,()=>{throw Error('Discontinuous capture not reset')});w.push(new Float32Array(1),data.length+10+w.size-1,end=>{if(end!==data.length+10+w.size)throw Error('Incorrect discontinuity timestamp');windowChecks++})}console.log('Streaming window assertions:',windowChecks);
+
+import Q from './echo.mjs';
+const echoRegression=function regression(Q){
+ let checks=0;const ok=(x,m)=>{if(!x)throw Error(m);checks++},reject=(f,m)=>{let pass=false;try{f()}catch{pass=true}ok(pass,m)},rows=[];
+ for(const rate of [8000,16000,44100,48000]){
+  let ref=Q.probe(rate),taps=[{delay:Math.round(rate*.238),gain:-.65},{delay:Math.round(rate*.253),gain:.18},{delay:Math.round(rate*.29),gain:.09}],model={rate,taps},synth=()=>new Q.Canceller(rate,{rate,taps:taps.map(t=>({...t,gain:-t.gain}))});
+  let mic=synth().process(new Float32Array(ref.length),ref,0),q=Q.calibrate(ref,mic,rate);
+  ok(Math.abs(q.delayMs-238)<1,'Delay');ok(q.validationDb>=20,'Held-out echo suppression');ok(q.taps.some(t=>t.gain<0),'Signed phase inversion');
+  let n=rate*2,x=Float32Array.from({length:n},(_,i)=>.08*Math.sin(2*Math.PI*220*i/rate)+.04*Math.sin(2*Math.PI*330*i/rate)),v=Float32Array.from({length:n},(_,i)=>.09*Math.sin(2*Math.PI*220*i/rate+.3)+.04*Math.sin(2*Math.PI*440*i/rate)),echo=synth().process(new Float32Array(n),x,0),mix=Float32Array.from(v,(z,i)=>z+echo[i]);
+  let c=new Q.Canceller(rate,q),out=new Float32Array(n);for(let i=0;i<n;i+=128)out.set(c.process(mix.subarray(i,i+128),x.subarray(i,i+128),i),i);
+  let err=Float32Array.from(out,(z,i)=>z-v[i]),db=10*Math.log10(Q.energy(echo)/Q.energy(err)),ratio=Math.sqrt(Q.energy(out)/Q.energy(v));
+  ok(db>20,'Voice-preserving subtraction');ok(Math.abs(ratio-1)<.02,'Voice RMS preserved');ok(c.taps.every((t,i)=>t.gain===q.taps[i].gain),'Frozen model');
+  let only=new Q.Canceller(rate,q).process(v,new Float32Array(n),0);ok(only.every((z,i)=>z===v[i]),'Voice-only exact bypass');
+  let gap=c.process(v.subarray(0,128),new Float32Array(128),n+rate);ok(gap.every((z,i)=>z===v[i]),'Discontinuity clears stale echo');
+  reject(()=>Q.calibrate(ref,new Float32Array(ref.length),rate),'Silence not calibrated');reject(()=>Q.calibrate(ref,Float32Array.from(ref,()=>1),rate),'Clipped calibration rejected');
+  let changed=mic.slice();for(let i=Math.floor(rate*1.2);i<changed.length;i++)changed[i]*=-1;reject(()=>Q.calibrate(ref,changed,rate),'Held-out changed path rejected');
+  rows.push({rate,delayMs:q.delayMs,heldOutDb:q.validationDb,echoErrorReductionDb:db,voiceRmsRatio:ratio})
+ }
+ reject(()=>new Q.Canceller(8000,{rate:8000,taps:[{delay:-1,gain:1}]}),'Invalid delay');reject(()=>new Q.Canceller(8000,{rate:8000,taps:[{delay:10,gain:Infinity}]}),'Invalid gain');
+ return {checks,rows};
+};
+console.log('Echo regression:',JSON.stringify(echoRegression(Q)));
