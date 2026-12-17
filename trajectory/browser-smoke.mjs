@@ -81,6 +81,28 @@ try{
    await $('grammarAnalyze').click();ok((await $('grammarResult').innerText()).includes('transitions'),'Phrase analysis displayed');
    ok(await $('grammarExport').isEnabled(),'Phrase result export enabled');
    await $('grammarClear').click();ok(await $('grammarExport').isDisabled()&&(await $('grammarStatus').innerText())==='No model loaded.','Private grammar model cleared');
+   // Actual audio inference on the synthetic microphone WAV, scored only against the known generated tone.
+   await $('benchAudio').setInputFiles(fixture);
+   const benchF0=Array.from({length:120},(_,i)=>((i+4)*.025+5)+',220').join('\n');
+   await $('benchReference').setInputFiles({name:'reference.pitch',mimeType:'text/plain',buffer:Buffer.from(benchF0)});
+   await $('benchRefStart').fill('5');await $('benchDuration').fill('3.2');
+   await $('benchRun').click();ok((await $('benchResult').innerText()).includes('Confirm authorization'),'Benchmark requires local processing authorization');
+   await $('benchConsent').check();await $('benchRun').click();
+   await page.waitForFunction(()=>document.querySelector('#benchResult').textContent.includes('Paired audio benchmark ·'),{},{timeout:60000});
+   ok((await $('benchResult').innerText()).includes('YIN + autocorrelation ensemble')&&(await $('benchResult').innerText()).includes('coverage 100.0%'),'Both audio detectors run and align');
+   ok(await $('benchExport').isEnabled(),'Paired audio report export enabled');
+   const bd=page.waitForEvent('download');await $('benchExport').click();const benchmarkFile=await bd;ok(benchmarkFile.suggestedFilename()==='svara-audio-benchmark.json','Paired audio metrics export');
+   const report=JSON.parse(await (await import('node:fs/promises')).readFile(await benchmarkFile.path(),'utf8'));
+   ok(report.results.length===2&&report.results.every(x=>x.metrics.rawPitchAccuracy50Matched>.95),'Actual harmonic pitch fixture accuracy');
+   ok(/^[a-f0-9]{64}$/.test(report.inputs.audioSha256)&&/^[a-f0-9]{64}$/.test(report.inputs.referenceSha256)&&!report.publicReleaseApproved,'Input fingerprints and private boundary');
+   ok(!(await $('benchResult').innerText()).includes('voice.wav'),'No identifying filenames in results');
+   await $('benchDuration').fill('4.1');await $('benchRun').click();
+   await page.waitForFunction(()=>document.querySelector('#benchResult').textContent.includes('Audio excerpt exceeds file duration'),{},{timeout:15000});
+   ok(await $('benchExport').isDisabled(),'Invalid alignment rejects and disables stale report export');
+   await $('benchDuration').fill('3.2');
+   await page.evaluate(()=>{document.querySelector('#benchRun').click();document.querySelector('#benchCancel').click()});
+   ok((await $('benchResult').innerText())==='Benchmark canceled.'&&await $('benchExport').isDisabled(),'Cancel prevents report publication');
+   await $('benchClear').click();ok(await $('benchExport').isDisabled()&&await $('benchConsent').isChecked()===false,'Private benchmark cleared');
    await $('corpusDemo').click();ok((await $('corpusResult').innerText()).includes('Grammar accuracy: 100.0%'),'Synthetic held-out grammar evaluation');
    ok((await $('corpusResult').innerText()).includes('octave-error-fixture | pitch 0.0% | chroma 100.0%'),'Pitch vs chroma benchmark distinction');
    ok(await $('corpusExport').isEnabled(),'Corpus report export available');
