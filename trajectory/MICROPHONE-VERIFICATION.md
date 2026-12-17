@@ -2,6 +2,8 @@
 
 ## Behavior and acceptance
 - Default Accurate ensemble, guide enabled; 80% saved media output slider.
+- Optional ungraded six-second mic/route check plays three separated tones and
+  shows input level, allowing a physical device check before singing.
 - Guide peak raised from .08 to .28 before master gain; output is bounded and
   gain transitions are smoothed. Mic is never routed to the speakers.
 - After permission, audio clock must actually progress, then count-in clicks

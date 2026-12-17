@@ -161,6 +161,11 @@ try{
    await $('practiceTab').click();
    ok(await $('tracking').inputValue()==='accurate','Accurate tracking on a fresh session');
    ok(await $('guide').isChecked(),'Guide enabled on fresh session');
+   if(name==='desktop'){
+    await $('audioCheck').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Audio check —'),{},{timeout:15000});
+    ok(await $('outputVolume').isEnabled(),'Output volume accessible during microphone route check');
+    await $('stop').click();ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Audio check stop releases microphone');
+   }
    await $('sing').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Get ready'),{},{timeout:15000});
    ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady);return a.length>=3&&Math.max(...a.map(x=>x.at-x.now))>=1.9}),'Count-in and guide scheduled after delayed microphone acquisition');

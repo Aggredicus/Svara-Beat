@@ -63,7 +63,7 @@ Choose **Leaderboard → Public** to read GitHub on demand. For each song the ga
 
 ### Microphone reliability and Svara Lab vocal loop
 
-Studio now opens with Accurate tracking and the guide enabled. The media-output
+Studio now opens with Accurate tracking and the guide enabled. Use **Check mic & playback** to hear three tones with the microphone active; hum between them and inspect the dBFS indicator. The check does not score or record audio. The media-output
 slider (0–100%, stored on this device) controls guide, count-in, drone, tala
 clicks and local source playback; it never monitors or amplifies the microphone.
 After microphone permission, Studio resumes and observes the AudioContext clock
