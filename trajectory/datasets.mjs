@@ -9,7 +9,7 @@ const datasets = (function adapter(E,A){
   if(!["rod","sama","phrases"].includes(kind)||!Number.isFinite(duration)||duration<=0||duration>300)throw Error("Invalid annotation type or duration");
   const rows=lines(text),out=[];let prior=-Infinity;
   for(let i=0;i<rows.length;i++){let f=rows[i].split("\t"),start,end,label,meta={};if(kind==="sama"){if(f.length!==1)throw Error("Sama requires one timestamp per row");start=number(f[0],"sama");if(start<prior)throw Error("Sama timestamps must be non-decreasing");if(start===prior)continue;prior=start;end=Math.min(duration,start+.01);label="Sama";meta.event=true}
-   else if(kind==="phrases"){if(f.length!==4)throw Error("Phrase requires start, flag, duration and notes");start=number(f[0],"start");let flag=number(f[1],"flag");if(flag!==1&&flag!==2)throw Error("Invalid phrase flag");end=start+number(f[2],"duration");label=f[3].trim();meta.flag=flag}
+   else if(kind==="phrases"){if(f.length!==4)throw Error("Phrase requires start, flag, duration and notes");start=number(f[0],"start");let flag=number(f[1],"flag");if(![0,1,2].includes(flag))throw Error("Invalid phrase flag");end=start+number(f[2],"duration");label=f[3].trim();meta.flag=flag;if(flag===0)meta.flagMeaning="undocumented source value"}
    else{if(f.length!==3)throw Error("ROD requires onset, offset and label");start=number(f[0],"onset");end=number(f[1],"offset");label=f[2].trim()}
    if(start<0||start>=duration||end<=start||end>duration+1e-6||!label||label.length>200)throw Error("Row "+(i+1)+" is outside the current trajectory or invalid; align excerpt timestamps first");
    out.push({start,end:Math.min(end,duration),label,kind,source:kind==="rod"?"ROD":"Saraga",...meta});
