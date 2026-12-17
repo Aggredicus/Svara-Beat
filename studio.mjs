@@ -10,6 +10,7 @@ import G from './trajectory/grammar.mjs';
 import C from './trajectory/corpus.mjs';
 import X from './trajectory/conversion.mjs';
 import M from './trajectory/library.mjs';
+import B from './trajectory/audio-benchmark.mjs';
 const $=id=>document.getElementById(id), canvas=$('chart'),g=canvas.getContext('2d');
 let doc=E.exercise(),frames=[],undoStack=[],ctx=null,stream=null,analyser=null,input=null,nodes=[],running=null,raf=0,job=null,jobId=0,source=null,sourceNode=null,lastSample=-1,replayStart=0,starting=false,epoch=0,selectedPath=0,view=null,bounds=[-200,900],lastResult=null,lastAnalysis=null,capture=null,liveWorker=null,liveTransport='inactive',liveStats=null,accompanimentBus=null,echoMode='raw',echoReport='',calibrationWait=null;
 const status=t=>$('status').textContent=t;
@@ -42,7 +43,7 @@ function draw(){
  g.restore();
 }
 new ResizeObserver(draw).observe(canvas);
-function updateControls(active){for(const k of ['listen','sing','exercise','tonic','speed','tolerance','path','import','transcribe','edit','addPath','undo','simplify','rename','save','matchMode','tracking','tala','bpm','metronome','adaptive','rebase','excerptApply','academyNext','echoMode','guide','drone','reviewPitch','applyPitch','convertExcerpt','attachSourceAnnotations'])$(k).disabled=active;$('stop').disabled=!!job||(!active&&!replayStart);$('excerptRestore').disabled=active||!excerptParent;if(!active){$('rebase').disabled=!$('tonicCandidate').options.length;$('reviewPitch').disabled=!doc.raw?.length;$('applyPitch').disabled=!reconstructionPreview?.changes.length}}
+function updateControls(active){for(const k of ['listen','sing','exercise','tonic','speed','tolerance','path','import','transcribe','edit','addPath','undo','simplify','rename','save','matchMode','tracking','tala','bpm','metronome','adaptive','rebase','excerptApply','academyNext','echoMode','guide','drone','reviewPitch','applyPitch','convertExcerpt','attachSourceAnnotations','benchRun'])$(k).disabled=active;$('stop').disabled=!!job||(!active&&!replayStart);$('excerptRestore').disabled=active||!excerptParent;if(!active){$('rebase').disabled=!$('tonicCandidate').options.length;$('reviewPitch').disabled=!doc.raw?.length;$('applyPitch').disabled=!reconstructionPreview?.changes.length}}
 async function audio(){if(!ctx||ctx.state==='closed'){ctx=new AudioContext();accompanimentBus=ctx.createGain();accompanimentBus.connect(ctx.destination)}await ctx.resume();return ctx}
 function stop(report=true){epoch++;starting=false;cancelAnimationFrame(raf);closeCapture();if(sourceNode){try{sourceNode.stop()}catch{}sourceNode=null}for(const n of nodes){try{n.stop()}catch{}try{n.disconnect()}catch{}}nodes=[];if(input)input.disconnect();input=null;analyser=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const run=running;running=null;replayStart=0;if(run?.sing&&liveStats)showDiagnostics(true);updateControls(false);if(report&&run){if(run.sing){const result=lastResult=A.grade(doc,frames,run.tolerance,run.exact);if(run.finished)recordProgress(doc,result);for(const [k,v] of Object.entries(result.metrics))$(k).textContent=v===null?'—':Math.round(v)+'%';$('total').textContent=result.total===null?'—':Math.round(result.total)+'% '+(result.total>=97?'S':result.total>=90?'A':result.total>=80?'B':result.total>=70?'C':result.total>=60?'D':'F');status('Practice result · path '+(result.path+1)+' · '+result.gradedWeight+'% of rubric graded'+(run.finished?'':' · stopped early'));}else status('Playback stopped.')}else if(report)status('Stopped.');draw()}
 function scheduleBeats(run){const bpm=Number($('bpm').value),beats=A.beats($('tala').value,bpm,doc.duration),o=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=0;o.connect(gain).connect(accompanimentBus);o.start(run.start);for(const beat of beats){let t=run.start+beat.t/run.speed;o.frequency.setValueAtTime(beat.accent?1050:660,t);gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045)}o.stop(run.start+doc.duration/run.speed+.05);nodes.push(o,gain)}
@@ -140,7 +141,7 @@ let conversionEpoch=0;
 $('convertExcerpt').onclick=async()=>{if(running||starting||job||replayStart)return;const ticket=++conversionEpoch,session=epoch;try{const file=$('sourceF0').files[0];if(!file||file.size>10*1024*1024)throw Error('Choose a timestamped F0 file under 10 MB');const start=Number($('sourceStart').value),end=Number($('sourceEnd').value),maxGap=Number($('sourceGap').value),tonic=sa(),txt=await file.text();if(ticket!==conversionEpoch||session!==epoch||running||starting||job||replayStart)return;const d=X.f0(txt,{start,end,sa:tonic,maxGap,title:'Source F0 excerpt'});load(d);status('Private source excerpt imported. Original sample times and source offset retained.')}catch(e){if(ticket===conversionEpoch)sayError(e)}};
 $('attachSourceAnnotations').onclick=async()=>{if(running||starting||job||replayStart)return;const ticket=++conversionEpoch,session=epoch,original=doc;try{const meta=doc.sourceExcerpt;if(!meta||Math.abs(meta.end-meta.start-doc.duration)>1e-6)throw Error('Load an aligned source excerpt first');const file=$('sourceAnnotations').files[0];if(!file||file.size>10*1024*1024)throw Error('Choose source annotations under 10 MB');const kind=$('sourceAnnotationKind').value,txt=await file.text();if(ticket!==conversionEpoch||session!==epoch||doc!==original||running||starting||job||replayStart)return;const annotations=X.annotations(txt,kind,meta.start,meta.end);if(applyEdit(()=>{doc.annotations=[...(doc.annotations||[]),...annotations];doc.provenance={...doc.provenance,kind:'private-import',rights:'unreviewed'};S.document(doc)}))status(annotations.length+' source annotations attached in local time.')}catch(e){if(ticket===conversionEpoch)sayError(e)}};
 $('import').onclick=async()=>{const f=$('importFile').files[0];if(!f||f.size>10*1024*1024){status('Choose a JSON or CSV file no larger than 10 MB.');return}try{const ticket=epoch,text=await f.text();if(ticket!==epoch||running||starting||job||replayStart)return;let kind=$('importKind').value;if(['rod','sama','phrases'].includes(kind)){if(applyEdit(()=>{doc.annotations=[...(doc.annotations||[]),...D.intervals(text,kind,doc.duration)];doc.provenance={kind:'private-import',rights:'unreviewed',source:kind};A.validateMetadata(doc)}))status('Local annotation intervals attached.');return}let d=kind==='symbolic'?A.symbolic(text,sa(),Number($('bpm').value)):kind==='saraga'?D.saraga(text,sa()):f.name.toLowerCase().endsWith('.json')?S.importDocument(text):A.f0(text,sa());d.provenance={...d.provenance,kind:'private-import',rights:'unreviewed'};load(d);status('Private transcription imported.')}catch(e){sayError(e)}};
-function finishJob(){if(job?.worker)job.worker.terminate();job=null;jobId++;$('progress').hidden=true;$('cancel').disabled=true;updateControls(false)}
+function finishJob(){if(job?.kind==='benchmark'){$('benchProgress').hidden=true;$('benchCancel').disabled=true}if(job?.worker)job.worker.terminate();job=null;jobId++;$('progress').hidden=true;$('cancel').disabled=true;updateControls(false)}
 $('cancel').onclick=()=>{finishJob();status('Transcription canceled.')};
 $('transcribe').onclick=async()=>{if(job||running||starting)return;const f=$('audioFile').files[0];if(!f||f.size>50*1024*1024){status('Choose a supported audio/video file up to 50 MB.');return}const id=++jobId;job={};updateControls(true);$('cancel').disabled=false;$('progress').hidden=false;$('progress').value=0;status('Decoding audio locally…');
  try{const tonic=sa();await audio();const decoded=await ctx.decodeAudioData(await f.arrayBuffer());if(id!==jobId)return;if(decoded.duration>300)throw Error('Maximum duration is five minutes');const mono=new Float32Array(decoded.length);for(let c=0;c<decoded.numberOfChannels;c++){const a=decoded.getChannelData(c);for(let i=0;i<mono.length;i++)mono[i]+=a[i]/decoded.numberOfChannels}
@@ -205,6 +206,48 @@ $('grammarAnalyze').onclick=()=>{try{if(running||starting||job||replayStart)thro
 $('grammarExport').onclick=()=>{if(grammarResult)download('phrase-analysis.json',JSON.stringify(grammarResult,null,2),'application/json')};
 function inspect(){const geometry=O.analyze(currentPath(),doc.duration);showOrnaments(geometry);lastAnalysis={scale:A.grammar(currentPath(),doc.duration,$('profile').value),ornaments:geometry.segments,ornamentGeometry:geometry,annotations:doc.annotations||[],tonicCandidates:A.tonicCandidates(doc.raw||[],doc.tonicHz)};const {scale,ornaments,annotations,tonicCandidates}=lastAnalysis;$('analysisOut').textContent='Scale coverage: '+(scale.coverage??0).toFixed(1)+'% · '+scale.warning+'\nPitch events: '+scale.notes.length+' · Imported annotations: '+annotations.length+'\n'+ornaments.slice(0,40).map(q=>q.start.toFixed(2)+'s '+q.kind+' | '+Math.round(q.rangeCents)+'¢ | '+q.turns+' turns').join('\n')+(ornaments.length>40?'\nMore segments in export.':'')+'\nTransition counts: '+JSON.stringify(scale.transitions)+'\nTonic candidates: '+tonicCandidates.map(q=>q.hz.toFixed(2)+' Hz').join(', ');return lastAnalysis}
 $('inspect').onclick=()=>{try{inspect()}catch(e){sayError(e)}};$('exportAnalysis').onclick=()=>{try{download('trajectory-analysis.json',JSON.stringify(inspect(),null,2),'application/json')}catch(e){sayError(e)}};
+let audioBenchmarkReport=null;
+const checkedNumber=id=>{const v=$(id).value;if(!v.trim()||!Number.isFinite(Number(v)))throw Error('Complete all benchmark time fields');return Number(v)};
+function clearAudioBenchmark(){audioBenchmarkReport=null;$('benchExport').disabled=true;$('benchResult').textContent='No paired audio benchmark run.'}
+function showAudioBenchmark(report){
+ audioBenchmarkReport=report;const pct=x=>x===null?'n/a':(100*x).toFixed(1)+'%',num=x=>x===null?'n/a':x.toFixed(2);
+ $('benchResult').textContent='Paired audio benchmark · '+report.settings.duration.toFixed(3)+' s · '+report.reference.evaluableSamples+' evaluable reference samples · '+report.reference.excludedUnknown+' unknown samples excluded\n'+report.results.map(({algorithm,metrics:m,analysisMs})=>algorithm+' | coverage '+pct(m.alignmentCoverage)+' ('+m.matched+'/'+m.referenceSamples+') | pitch ±25¢ '+pct(m.rawPitchAccuracy25Matched)+' | pitch ±50¢ '+pct(m.rawPitchAccuracy50Matched)+' | chroma ±50¢ '+pct(m.rawChromaAccuracy50Matched)+' | voicing F1 '+pct(m.voicing.f1)+' | median error '+num(m.medianAbsoluteCents)+'¢ | analysis '+Math.round(analysisMs)+' ms').join('\n')+'\n'+report.notice;
+ $('benchExport').disabled=false;
+}
+async function sha256(bytes){if(!globalThis.crypto?.subtle)throw Error('Benchmark fingerprints require HTTPS or localhost');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')}
+$('benchRun').onclick=async()=>{
+ if(!libraryIdle())return;clearAudioBenchmark();
+ let id;
+ try{
+  const af=$('benchAudio').files[0],rf=$('benchReference').files[0];
+  if(!$('benchConsent').checked)throw Error('Confirm authorization to process both files privately');
+  if(!af||!rf||af.size>50*1024*1024||rf.size>10*1024*1024)throw Error('Choose audio up to 50 MB and reference up to 10 MB');
+  const audioStart=checkedNumber('benchAudioStart'),referenceStart=checkedNumber('benchRefStart'),duration=checkedNumber('benchDuration'),tonic=sa(),kind=$('benchKind').value,nulls=$('benchNulls').value;
+  if(audioStart<0||referenceStart<0||duration<.1||duration>B.MAX_SECONDS||audioStart+duration>300)throw Error('Choose valid starts and a 0.1–60 second audio excerpt within five minutes');
+  stop(false);id=++jobId;job={kind:'benchmark'};updateControls(true);$('benchCancel').disabled=false;$('benchProgress').hidden=false;$('benchProgress').value=0;$('benchResult').textContent='Reading and fingerprinting private inputs…';
+  const [ab,rb]=await Promise.all([af.arrayBuffer(),rf.arrayBuffer()]);
+  if(id!==jobId)return;const [audioSha256,referenceSha256]=await Promise.all([sha256(ab),sha256(rb)]);
+  if(id!==jobId)return;const refText=new TextDecoder('utf-8',{fatal:true}).decode(rb);
+  $('benchResult').textContent='Decoding local audio…';
+  const decoder=new OfflineAudioContext(1,1,B.RATE);
+  const decoded=await decoder.decodeAudioData(ab);
+  if(id!==jobId)return;
+  if(decoded.duration>300||decoded.numberOfChannels>8||decoded.sampleRate!==B.RATE)throw Error('Decoded audio exceeds five minutes, eight channels, or expected sample rate');
+  const i0=Math.round(audioStart*B.RATE),n=Math.round(duration*B.RATE);
+  if(i0+n>decoded.length)throw Error('Audio excerpt exceeds file duration; shorten the selected interval');
+  const mono=new Float32Array(n);
+  for(let c=0;c<decoded.numberOfChannels;c++){const channel=decoded.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=channel[i0+i]/decoded.numberOfChannels}
+  const settings={audioStart:i0/B.RATE,referenceStart,duration:n/B.RATE,sa:tonic,kind,nulls};
+  const worker=new Worker(new URL('./trajectory/benchmark-worker.mjs',import.meta.url),{type:'module'});job.worker=worker;
+  worker.onerror=()=>{if(id===jobId){finishJob();$('benchResult').textContent='Benchmark worker failed.'}};
+  worker.onmessage=e=>{if(id!==jobId)return;const m=e.data;if(m.type==='progress'){$('benchProgress').value=((m.mode==='fast'?0:1)+m.value)/2;$('benchResult').textContent='Analyzing '+m.mode+' · '+Math.round(m.value*100)+'%'}else if(m.type==='error'){finishJob();$('benchResult').textContent='Benchmark rejected: '+m.message}else if(m.type==='done'){finishJob();showAudioBenchmark({...m.report,inputs:{audioSha256,referenceSha256},decode:{channels:decoded.numberOfChannels,requestedAudioStart:audioStart,requestedDuration:duration,mix:'channel mean'}})}};
+  $('benchResult').textContent='Running both detectors…';
+  worker.postMessage({samples:mono,sampleRate:B.RATE,refText,settings},[mono.buffer]);
+ }catch(e){if(id===undefined||id===jobId){if(id!==undefined)finishJob();$('benchResult').textContent='Benchmark rejected: '+(e?.message||String(e))}}
+};
+$('benchCancel').onclick=()=>{if(job?.kind==='benchmark'){finishJob();clearAudioBenchmark();$('benchResult').textContent='Benchmark canceled.'}};
+$('benchClear').onclick=()=>{if(job?.kind==='benchmark')finishJob();clearAudioBenchmark();$('benchAudio').value='';$('benchReference').value='';$('benchConsent').checked=false};
+$('benchExport').onclick=()=>{if(audioBenchmarkReport)download('svara-audio-benchmark.json',JSON.stringify(audioBenchmarkReport,null,2),'application/json')};
 let corpusReport=null,corpusEpoch=0;
 function corpusTemplate(){
  const examples=[['rise-train','rise','train',"S R G P D S'",90],['fall-train','fall','train',"S' D P G R S",90],['rise-test','rise','test',"S R G P D S'",110],['fall-test','fall','test',"S' D P G R S",110]];
