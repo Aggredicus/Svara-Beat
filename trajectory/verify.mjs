@@ -1,3 +1,4 @@
+import './recital-test.mjs';
 import E from './engine.mjs';
 const regression = function regression(E){
  let checks=0,worst=0;const assert=(ok,m)=>{if(!ok)throw Error(m);checks++},throws=(f,m)=>{let caught=false;try{f()}catch{caught=true}assert(caught,m)};
