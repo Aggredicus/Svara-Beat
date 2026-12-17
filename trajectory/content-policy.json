@@ -13,6 +13,22 @@
       "distribution": "source-only-preview"
     },
     {
+      "id": "recital-geetam",
+      "path": "trajectory/geetam.mjs",
+      "kind": "traditional-arrangement",
+      "source": "Repository-authored pedagogical settings of historical melodies. See trajectory/GEETAM.md for sources and variants.",
+      "review": "Pending musician and human rights review. No third-party edition or recording included.",
+      "distribution": "source-only-preview"
+    },
+    {
+      "id": "recital-concert",
+      "path": "trajectory/concert.mjs",
+      "kind": "traditional-arrangement",
+      "source": "Repository-authored pedagogical settings of historical melodies. See trajectory/CONCERT.md for sources and variants.",
+      "review": "Pending musician and human rights review. No third-party edition or recording included.",
+      "distribution": "source-only-preview"
+    },
+    {
       "id": "classic-chart-library",
       "path": "index.html",
       "kind": "pre-existing-charts",

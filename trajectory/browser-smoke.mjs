@@ -35,6 +35,37 @@ try{
   try{
    await page.goto(base+'/studio.html',{waitUntil:'networkidle'});
    await page.waitForFunction(()=>document.querySelector('#path').options.length===1);
+   ok(await $('song').innerText()==='Sri Gananatha','Start on a complete gītam');
+   ok(await $('setlist').getByRole('button').count()===7,'Seven performances');
+   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#perform').getBoundingClientRect().bottom<=innerHeight),'Recital fits '+name);
+   await mkdir('test-artifacts',{recursive:true});
+   await page.screenshot({path:'test-artifacts/recital-'+name+'.png'});
+   if(name!=='desktop')await $('browse').click();
+   await $('setlist').getByRole('button',{name:/Vara Veena/}).click();
+   ok(await $('song').innerText()==='Vara Veena','Select by title');
+   await $('next').click();
+   ok(await $('part').inputValue()==='0'&&await $('words').locator('span').count()===12,'First phrase');
+   await $('rate').selectOption('.75');await $('repeat').click();await $('hear').click();
+   await page.waitForFunction(()=>document.querySelector('#elapsed').textContent==='0:01');
+   ok(await $('part').isDisabled()&&await $('halt').isEnabled(),'Running playback is stoppable');
+   await $('halt').click();await $('repeat').click();
+   await $('rate').selectOption('1');await $('recall').click();
+   ok((await $('words').innerText()).includes('•'),'Recall hides syllables');
+   if(name==='desktop'){
+    await $('mix').click();
+    await $('tonic').fill('196');await $('tonic').press('Tab');await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.querySelector('#key').textContent.includes('196'));
+    ok((await $('key').innerText()).includes('196'),'Sa updates from sound dialog');
+    await $('perform').click();
+    await page.waitForFunction(()=>document.querySelector('#entryCount').textContent==='3',null,{timeout:15000});
+    ok(await $('entryCount').isVisible(),'Recital count-in over chart');
+    await page.waitForFunction(()=>document.querySelector('#result').open,null,{timeout:18000});
+    ok((await $('summary').innerText()).includes('Ungraded'),'Recital pronunciation stays ungraded');
+    ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')&&!localStorage.getItem('svara.recital.v1.vara-veenamemory')),'Phrase result releases mic without whole-song credit');
+    await $('trace').click();await $('halt').click();
+   }
+   await $('follow').click();await $('next').click();await $('studioTab').click();
+   ok(await $('tonic').inputValue()==='220','Studio working key restored');
    ok((await $('titleText').innerText()).includes('Foundations'),'Studio initialized');
    const layout=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0}).slice(0,8).map(el=>({id:el.id,tag:el.tagName,right:Math.round(el.getBoundingClientRect().right)}))}));ok(layout.width<=layout.viewport+2,'No horizontal overflow at '+name+' '+JSON.stringify(layout));
    await $('academyTab').click();ok(await $('academyList').getByRole('button').count()===36,'36 Academy entries');
@@ -49,6 +80,8 @@ try{
    await $('undo').click();ok(await $('path').locator('option').count()===1,'Undo path edit');
    await $('importKind').selectOption('symbolic');await $('importFile').setInputFiles({name:'pattern.txt',mimeType:'text/plain',buffer:Buffer.from('S:4')});
    await $('import').click();await page.waitForFunction(()=>document.querySelector('#titleText').textContent==='Symbolic import');
+   await $('recitalTab').click();await $('studioTab').click();
+   ok((await $('titleText').innerText())==='Symbolic import','Unsaved editor work preserved across recital switch');
    const downloadPromise=page.waitForEvent('download');await $('export').click();let dl=await downloadPromise;ok(dl.suggestedFilename()==='trajectory.stf.json','STF export');
    await $('name').fill('Browser fixture');await $('rename').click();ok((await $('titleText').innerText())==='Browser fixture','Rename');
    await $('libraryTab').click();await $('save').click();ok(await $('library').getByRole('button',{name:'Browser fixture',exact:true}).count()===1,'Local save');

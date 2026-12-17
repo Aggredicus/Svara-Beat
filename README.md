@@ -1,13 +1,38 @@
 # Svara Beat
 
-[Play Svara Beat on GitHub Pages](https://aggredicus.github.io/Svara-Beat/) · [Standalone HTML](https://github.com/Aggredicus/Svara-Beat/raw/refs/heads/main/index.html)
+**[Play Svara Beat on GitHub Pages](https://aggredicus.github.io/Svara-Beat/studio.html)** · [Classic game](https://aggredicus.github.io/Svara-Beat/) · [Classic standalone HTML](https://github.com/Aggredicus/Svara-Beat/raw/refs/heads/main/index.html)
 
-A microphone rhythm game for learning Indian solfège. Pick a comfortable Sa, listen once, then sing with headphones. The orange marker follows your pitch. Move higher when it falls below the target. The live readout shows the nearest svara, frequency, and cents sharp or flat.
+## Sing a gītam from memory
 
+Perform opens on **Sri Gananatha**. Choose a comfortable Sa in the sound settings. Tap **Listen**, then **Sing** with headphones. The gold line carries the melody. The lavender dot follows your voice. Sing a little higher when your pitch reads negative cents.
+
+| Setlist | Raga | Tala | Phrases |
+| --- | --- | --- | ---: |
+| Sri Gananatha | Malahari | Rupaka | 15 |
+| Vara Veena | Mohanam | Rupaka | 11 |
+| Kunda Goura | Malahari | Rupaka | 12 |
+| Kamalajadala | Kalyani | Tisra Triputa | 8 |
+| Kereya Neeranu | Malahari | Tisra Triputa | 10 |
+| Aanale Kara | Shuddha Saveri | Tisra Triputa | 12 |
+| Padumanabha | Malahari | Tisra Triputa | 22 |
+
+1. Tap a segment on the time bar or choose a phrase from **Full piece**. The arrows step through the phrases. Slow down to 0.75× or 0.5× and use the loop button to repeat the listening pass. Sing repeated notes separately and hold through a dash.
+2. Choose **From memory**. Listen still plays the tune. Singing hides the notes and silences the melody, keeping the beat and your own trace. A completed attempt offers a replay and a shortcut to the first missed phrase when available.
+3. Return to **Full piece**. Earn at least 80% in memory mode to mark a piece memorized. **Next piece** moves through the set. This threshold is a practice goal. All tempos and tolerances qualify. A phrase or an interrupted take never replaces a whole-piece score.
+
+Setlist letters show a memory best (M) if available, otherwise a guided best. Clear scores removes both. This local preview stores these personal records, last selection, tempo and Sa on this device. The microphone is requested only for singing or an explicit Studio check. No recital recording or audio upload is made. Use HTTPS or localhost. To run from a checkout, start `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the player](http://127.0.0.1:8000/studio.html).
+
+### How the performance is scored
+
+Recital v1 uses the Studio pitch and rhythm calculations. Pitch carries 45 points, timing of sustained pitch changes 25 and intonation 20. Pronunciation is ungraded and the available 90 points are normalized to 100%. Rhythm cannot infer every repeated syllable. Intonation combines short-term pitch motion (25%) with the accuracy of sung intervals between distinct consecutive pitches (75%). Median deviations are compared within the central 20–70% of each note. A missing pair earns zero. The interval kernel has a 50-cent standard deviation. A steady pitch alone earns little credit across a moving melody.
+
+Perfect and Good indicate at least 85% and 60% mean pitch agreement on that note. Other notes count as Miss and break the streak. The letter grade uses the whole rubric independently of the streak. These are private practice results. Studio and Classic retain their own scoring.
+
+See [the four Malahari readings](trajectory/GEETAM.md) and [the other three arrangements](trajectory/CONCERT.md) for musical choices, evidence and variant readings. These synthesized settings keep the form and repeated passages while simplifying ornamentation. They are pending teacher and rights review. No external recording, edition or film soundtrack is bundled with the new player.
 
 ## Trajectory Studio (preview)
 
-[Open Trajectory Studio](./studio.html) · [STF specification and research roadmap](./trajectory/README.md)
+Select **Studio** from Perform to resume editing, or **Academy** for exercises. · [STF specification and research roadmap](./trajectory/README.md)
 
 The Studio is a separate local-first workspace for original exercises, live pitch tracking, synthesized guides, editable continuous trajectories, alternate-path practice scoring, local audio/video transcription, STF/CSV import/export, and private trajectory storage. It does not upload vocal recordings or publish imported files. On GitHub Pages use HTTPS; locally use a static HTTP server (ES modules do not reliably work under file://). The classic game remains available.
 
@@ -17,7 +42,7 @@ The research tab also runs a paired local-audio accuracy benchmark against times
 
 Run `node trajectory/verify.mjs` for the independent synthetic trajectory regression suite; `node verify.mjs` remains the classic regression suite. Studio rhythm currently measures voiced phrase entrances, not full tala or syllable timing. Pronunciation is ungraded; scoring is provisional and private. No claim of real-singer validation, device latency, or verified global competition is made.
 
-## Try Day 16
+## Classic game · Try Day 16
 
 1. Start with **London Thumakda** and **0.5×**. Use Contour for a scrolling pitch trace or Note bars for discrete targets. The two scripts below the graph highlight each syllable as it arrives.
 2. Take the pink or cyan part. Listen on the other singer’s phrases and join the shared passages. The 40 unison notes are included in either part. Pink practice grades 74 notes and cyan practice grades 114.
@@ -43,7 +68,7 @@ The reference is a screen recording of [dev247.dhun](https://www.instagram.com/d
 
 **Video calendar** records the 16 revealed titles. Only Day 16 was supplied as a performance. **My practice** cycles through the seven playable charts for 31 days and tracks your own results separately. The six earlier studies are Vara Veena, Sri Gananatha, Kunda Goura, Kereya Neeranu, Kamalajadala and Aanale Kara. Their notation references are in How to play.
 
-## Scoring
+## Classic scoring
 
 Pitch accuracy contributes 50%, rhythm 20%, intonation 20% and pronunciation 10%. Pitch measures cents from the target, rhythm measures attack timing and intonation measures within-note stability. Pronunciation estimates vowel and onset similarity from the spectrum. You can calibrate with your own samples, including separate Ri and Re. This cannot verify diction. One clear voice and headphones work best. Change mic delay in Settings if attacks consistently register late.
 
@@ -51,11 +76,11 @@ A hit requires 65% overall and at least 52% pitch. Hits build a combo. Grades st
 
 ## Run and verify
 
-The root `index.html` contains the full client, artwork, charts and Web Audio engine. Open it directly for offline playback or use `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Use HTTPS for microphone access on a phone. GitHub Pages publishes the root of the main branch. No other host or API key is needed. Download the game in Settings to practice offline. The six earlier studies and the Day 16 chart are bundled.
+The root `index.html` contains the Classic client, artwork, charts and Web Audio engine. Open it directly for offline playback or use `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Use HTTPS for microphone access on a phone. GitHub Pages publishes the root of the main branch. No other host or API key is needed. Download the game in Settings to practice offline. The six earlier studies and the Day 16 chart are bundled.
 
 Run `node verify.mjs` on Node 24 or later. Tests cover synthetic pitch tracking, grading, timing, singer parts, public score validation and the earlier database implementation.
 
-## GitHub leaderboards
+## Classic GitHub leaderboards
 
 Your performance history stays in the current browser. After a qualifying full-speed run, **Review score on GitHub** opens a prefilled issue. Check it and submit only if you want your username, song and four scores publicly visible. This can notify repository subscribers. Never include a recording or personal details. No issue is created automatically. Reuse the same issue by updating its first line to the new score data if you prefer.
 
