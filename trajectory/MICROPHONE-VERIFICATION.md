@@ -1,15 +1,15 @@
 # Microphone reliability and adversarial evaluation
 
 ## Behavior and acceptance
-- Default Accurate ensemble, guide enabled; 80% saved media output slider.
+- Default original Accurate ensemble (unboosted), guide enabled with an independent 55% guide level, and 80% saved media output slider.
 - Optional ungraded six-second mic/route check plays three separated tones and
   shows input level, allowing a physical device check before singing.
-- Guide peak raised from .08 to .28 before master gain; output is bounded and
+- Guide peak is .28 before the independent mix and master gain; output is bounded and
   gain transitions are smoothed. Mic is never routed to the speakers.
 - After permission, audio clock must actually progress, then count-in clicks
-  precede the target by three seconds (3–2–1, then blank). Interrupted output stops the session.
+  precede the target by three seconds from one pre-rendered .34-peak PCM buffer (3–2–1 on the scale, then blank). Interrupted output stops the session.
 - Mic constraints request mono, no speech AGC or noise suppression; diagnostics
-  report actual browser settings where exposed. Low-level DSP gain is capped at
+  report actual browser settings where exposed. Optional Quiet voice DSP gain is capped at
   12×; signals below RMS .0015 are withheld instead of amplifying silence.
 - Volume remains adjustable during practice; experimental calibrated mode must
   restart after any gain change. No private PCM is retained or uploaded.
@@ -18,9 +18,7 @@
 
 Eight synthetic situations, two train and two held-out seeds, first three
 seconds of an original Meend exercise. Overall accuracy is mean per scenario,
-with correct unvoiced and pitch within 50 cents both counted. The 0.5 normalized
-policy is the live default; the tiny synthetic advantage of 0.65 did not
-generalize to the actual Lab renderer.
+with correct unvoiced and pitch within 50 cents both counted. The 0.5 normalized policy was the earlier default; physical phone-speaker feedback reported worse recognition, so the original Accurate policy is restored. Normalized modes remain experimental and the comparison is retained; the tiny synthetic advantage of 0.65 did not generalize to the actual Lab renderer.
 
 | Candidate | Train | Held out |
 |---|---:|---:|
@@ -52,3 +50,17 @@ The latter reads local Lab source for a test only; it imports no external
 network code at runtime. Browser tests include delayed mic permission, scheduled
 count-in, default settings and live slider; a real Android media route must
 still be checked on-device. No data from external corpora is included.
+
+## Physical phone feedback and regression correction (Dec 17)
+
+Reported by the owner: pitch recognition worsened on a phone speaker, short
+count-in tones were intermittently inaudible, and the numbers were below the
+scale rather than over it. The fix restores exact legacy Accurate and Fast
+detector output; Quiet voice boost is explicit opt-in. The speaker-protection
+route remains Auto by default, while the separate guide mix reduces the
+backing level without reducing the count-in. A single three-second PCM
+buffer contains three longer, stronger tones with gaps; the count is centered
+on the scale view, disappears at the downbeat, and starts only after audio
+readiness. None of this proves actual acoustic output or echo separation on
+a real device. Browser echo cancellation may still distort sung pitch; try
+lower guide level, or disable Guide to use raw Auto input without backing.

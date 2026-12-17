@@ -68,7 +68,7 @@ slider (0–100%, stored on this device) controls guide, count-in, drone, tala
 clicks and local source playback; it never monitors or amplifies the microphone.
 After microphone permission, Studio resumes and observes the AudioContext clock
 and schedules a three-beat ungraded 3–2–1 count-in. The microphone RMS indicator is
-dBFS (not SPL); quiet input is normalized only for pitch DSP. If playback is
+dBFS (not SPL); the default Accurate detector is the original unboosted DSP ensemble. Experimental Quiet voice mode uses bounded analysis-only normalization. The independent Guide level defaults to 55% to reduce leakage on phone speakers; Master volume still controls the full output. Three stronger pre-rendered tones play before the downbeat and the large numbers appear over the scale. If playback is
 still quiet, check OS media volume, try wired headphones and choose Raw; browser
 and Bluetooth communication routes can affect physical output. Changing volume
 during experimental calibrated echo stops the run so the calibration cannot be
