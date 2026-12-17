@@ -82,7 +82,16 @@ try{
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Forbidden object key'));
    ok((await $('titleText').innerText())===hostileTitle&&await page.evaluate(()=>({}).polluted===undefined),'Invalid import leaves current document intact');
    ok(await page.evaluate(()=>new Promise(resolve=>{let timer=setTimeout(()=>resolve(false),3000);window.addEventListener('securitypolicyviolation',e=>{if(e.violatedDirective==='connect-src'){clearTimeout(timer);resolve(true)}},{once:true});fetch('./studio.html?csp-probe=1').catch(()=>{})})),'CSP blocks unexpected network requests');
-   await $('editorTab').click();await $('audioFile').setInputFiles(fixture);await $('transcribe').click();
+   await $('editorTab').click();
+   await page.getByText('Convert full timestamped source file to a private excerpt',{exact:true}).click();
+   await $('sourceStart').fill('10');await $('sourceEnd').fill('10.5');
+   await $('sourceF0').setInputFiles({name:'source.pitch',mimeType:'text/plain',buffer:Buffer.from('10 220\n10.025 440\n10.05 0\n10.4 220\n10.5 220')});
+   await $('convertExcerpt').click();await page.waitForFunction(()=>document.querySelector('#titleText').textContent==='Source F0 excerpt');
+   ok((await $('sourceExcerptSummary').innerText()).includes('5 observed samples'),'Source window conversion');
+   await $('sourceAnnotations').setInputFiles({name:'annotations.txt',mimeType:'text/plain',buffer:Buffer.from('9.9\t0\t0.3\tS R\n10.4\t1\t0.2\tP')});
+   await $('attachSourceAnnotations').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('2 source annotations attached'));
+   ok((await $('sourceExcerptSummary').innerText()).includes('unobserved spans'),'Source metadata retained after annotation');
+   await $('audioFile').setInputFiles(fixture);await $('transcribe').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Transcription ready'),{},{timeout:30000});
    ok(await $('sourcePlay').isEnabled(),'Local audio decoded and worker completed');
    ok((await $('meta').innerText()).includes('4.00 s'),'Expected fixture duration');

@@ -30,7 +30,7 @@ const academy = (function academy(E,A){
   const paths=d.paths.map(path=>[{t:0,p:E.at(path,start)},...path.filter(q=>q.t>start&&q.t<end).map(q=>({...q,t:q.t-start})),{t:duration,p:E.at(path,end)}]);
   const annotations=(d.annotations||[]).filter(q=>q.end>start&&q.start<end).map(q=>({...q,start:Math.max(0,q.start-start),end:Math.min(duration,q.end-start)}));
   const out={...d,title:(d.title+" · excerpt").slice(0,160),duration,paths,annotations,pedagogy:{...d.pedagogy,id:null,excerpt:true},provenance:{...d.provenance,excerpt:{start,end,parent:d.title}}};
-  if(d.raw)out.raw=d.raw.filter(q=>q.t>=start&&q.t<=end).map(q=>({...q,t:q.t-start}));delete out.analysis;
+  if(d.raw)out.raw=d.raw.filter(q=>q.t>=start&&q.t<=end).map(q=>({...q,t:q.t-start}));delete out.analysis;delete out.sourceExcerpt; // A nested practice slice is not a fresh source conversion.
   return A.validateMetadata(out)
  }
  function search(query="",level=0){let q=String(query).toLowerCase().trim();return catalog.filter(x=>(!level||x.level===Number(level))&&[x.title,x.category,x.profile,x.tala].some(v=>String(v||"").toLowerCase().includes(q)))}

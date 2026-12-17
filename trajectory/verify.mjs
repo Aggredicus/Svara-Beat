@@ -151,3 +151,23 @@ console.log('Corpus regression:',JSON.stringify(corpusTests(C,A)));
 const flagZero=D.intervals("0.1\t0\t0.5\tS R","phrases",1)[0];
 if(flagZero.flag!==0||flagZero.flagMeaning!=="undocumented source value")throw Error("Flag 0 must be preserved without interpretation");
 console.log("Saraga undocumented flag compatibility passed");
+
+import X from './conversion.mjs';
+const conversionTests=function tests(X,E){
+ let checks=0;const ok=(v,m)=>{if(!v)throw Error(m);checks++},bad=(fn)=>{let v=false;try{fn()}catch{v=true}ok(v,"expected rejection")};
+ const p=X.f0("time,hz\n10,220\n10.025,440\n10.050,0\n10.075,220\n10.4,220\n10.425,440\n10.5,220",{start:10,end:10.5,sa:220});
+ ok(p.raw.length===7,"all observed rows");ok(p.raw[1].p===1200,"octave evidence");ok(p.raw[2].p===null,"source unvoiced");ok(p.raw.every(q=>q.confidence===0),"unknown confidence");ok(p.sourceExcerpt.start===10&&p.sourceExcerpt.end===10.5,"source times");ok(p.sourceExcerpt.missingIntervals.length===1,"gap recorded");ok(E.at(p.paths[0],.25)===null,"no bridged missing span");ok(p.raw.every(q=>p.paths[0].some(a=>a.t===q.t&&a.p===q.p)),"raw preservation");
+ const q=X.f0("12.05 220\n12.10 220\n12.15 220",{start:12,end:12.2,sa:220});ok(q.raw.length===3&&q.paths[0][0].p===null&&q.paths[0].at(-1).p===null,"edge markers not raw evidence");
+ const a=X.annotations("9.5\t0\t0.75\tS R\n10.1\t1\t0.2\tG\n10.4\t2\t1\tP\n12\t2\t1\tS","phrases",10,10.5);ok(a.length===3,"overlap selected");ok(a[0].start===0&&a[0].clipped&&a[0].flag===0&&a[0].sourceStart===9.5,"left clipping and unknown flag");ok(a[2].end===.5&&a[2].clipped,"right clipping");ok(X.annotations("9.995\n10\n10\n10.5","sama",10,10.5).length===1,"events not clipped into interval");
+ ok(X.annotations("9\t10.2\tfixture","rod",10,10.5)[0].sourceStart===9,"ROD alignment");
+ bad(()=>X.f0("10 220\n10 440",{start:10,end:10.5,sa:220}));bad(()=>X.f0("10 220\n10.5 -2",{start:10,end:10.5,sa:220}));bad(()=>X.f0("10 220\n10.5 220",{start:10,end:400,sa:220}));bad(()=>X.annotations("10\t3\t1\tS","phrases",10,10.5));bad(()=>X.f0("1 220\n2 440",{start:10,end:11,sa:220}));
+ return {checks,observedSamples:p.raw.length,missingSpans:p.sourceExcerpt.missingIntervals.length,annotations:a.length}
+};
+console.log('Source conversion regression:',JSON.stringify(conversionTests(X,E)));
+
+import SourceAcademy from './academy.mjs';
+import SourceSecurity from './security.mjs';
+const sourceMetaFixture=X.f0("10 220\n10.1 220\n10.2 440",{start:10,end:10.2,sa:220});
+if(SourceAcademy.slice(sourceMetaFixture,0,.15).sourceExcerpt!==undefined)throw Error("Nested practice slice must not claim stale source alignment");
+let rejectedSourceMeta=false;try{SourceSecurity.document({...sourceMetaFixture,sourceExcerpt:{...sourceMetaFixture.sourceExcerpt,selectedRows:999}})}catch{rejectedSourceMeta=true}if(!rejectedSourceMeta)throw Error("Invalid source excerpt metadata accepted");
+console.log("Source metadata validation and nested slice checks passed");
