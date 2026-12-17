@@ -9,6 +9,7 @@ import O from './trajectory/ornaments.mjs';
 import G from './trajectory/grammar.mjs';
 import C from './trajectory/corpus.mjs';
 import X from './trajectory/conversion.mjs';
+import M from './trajectory/library.mjs';
 const $=id=>document.getElementById(id), canvas=$('chart'),g=canvas.getContext('2d');
 let doc=E.exercise(),frames=[],undoStack=[],ctx=null,stream=null,analyser=null,input=null,nodes=[],running=null,raf=0,job=null,jobId=0,source=null,sourceNode=null,lastSample=-1,replayStart=0,starting=false,epoch=0,selectedPath=0,view=null,bounds=[-200,900],lastResult=null,lastAnalysis=null,capture=null,liveWorker=null,liveTransport='inactive',liveStats=null,accompanimentBus=null,echoMode='raw',echoReport='',calibrationWait=null;
 const status=t=>$('status').textContent=t;
@@ -18,14 +19,14 @@ function sayError(e){status(e?.message||String(e))}
 function sa(){const n=Number($('tonic').value);if(!Number.isFinite(n)||n<55||n>880)throw Error('Sa must be 55–880 Hz');return n}
 function resetScore(){for(const k of ['pitch','rhythm','intonation','pronunciation','total'])$(k).textContent='—'}
 let excerptParent=null;
-function load(d,keepSource=false,keepParent=false){S.document(d);stop(false);if(!keepParent)excerptParent=null;doc=d;selectedPath=0;frames=[];undoStack=[];if(!keepSource){source=null;$('sourcePlay').disabled=true}if(Number.isFinite(doc.pedagogy?.bpm)&&doc.pedagogy.bpm>=30&&doc.pedagogy.bpm<=240)$('bpm').value=doc.pedagogy.bpm;if(Object.hasOwn(A.tala,doc.pedagogy?.tala))$('tala').value=doc.pedagogy.tala;refresh();resetScore();draw()}
+function load(d,keepSource=false,keepParent=false){S.document(d);stop(false);if(!keepParent)excerptParent=null;doc=d;selectedPath=0;frames=[];undoStack=[];if(!keepSource){source=null;$('sourcePlay').disabled=true}if(Number.isFinite(doc.pedagogy?.bpm)&&doc.pedagogy.bpm>=30&&doc.pedagogy.bpm<=240)$('bpm').value=doc.pedagogy.bpm;if(typeof doc.pedagogy?.tala==='string'&&Object.hasOwn(A.tala,doc.pedagogy.tala))$('tala').value=doc.pedagogy.tala;refresh();resetScore();draw()}
 function refresh(){$('sourceExcerptSummary').textContent=doc.sourceExcerpt&&Number.isFinite(doc.sourceExcerpt.start)&&Number.isFinite(doc.sourceExcerpt.end)&&Array.isArray(doc.sourceExcerpt.missingIntervals)?'Source window '+doc.sourceExcerpt.start+'–'+doc.sourceExcerpt.end+' s · '+doc.sourceExcerpt.selectedRows+' observed samples · '+doc.sourceExcerpt.missingIntervals.length+' unobserved spans. Missing evidence is not confirmed silence.':'No timestamped source excerpt loaded.';clearOrnamentView();clearReconstruction();$('excerptStart').value=0;$('excerptEnd').value=doc.duration;$('excerptStart').max=doc.duration;$('excerptEnd').max=doc.duration;$('excerptRestore').disabled=!excerptParent;lastAnalysis=null;$('analysisOut').textContent='';const candidates=A.tonicCandidates(doc.raw||[],doc.tonicHz);$('tonicCandidate').replaceChildren(...candidates.map(q=>new Option(q.hz.toFixed(2)+' Hz · pitch-class peak',String(q.hz))));$('rebase').disabled=!candidates.length;let min=Infinity,max=-Infinity;for(const path of doc.paths)for(const q of path)if(q.p!==null){min=Math.min(min,q.p);max=Math.max(max,q.p)}if(!Number.isFinite(min)){min=0;max=700}min=Math.floor((min-100)/100)*100;max=Math.ceil((max+100)/100)*100;if(max-min<400){min-=200;max+=200}bounds=[min,max];$('titleText').textContent=doc.title;$('meta').textContent=doc.duration.toFixed(2)+' s · '+doc.paths.length+' path(s) · STF 0.1';$('tonic').value=doc.tonicHz;$('name').value=doc.title;$('path').replaceChildren(...doc.paths.map((_,i)=>new Option('Path '+(i+1),String(i))));$('path').value=String(selectedPath)}
 function currentPath(){return doc.paths[selectedPath]}
 function draw(){
  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,rect.width),h=Math.max(1,rect.height);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const t=running?Math.max(0,(ctx.currentTime-running.start)*running.speed):replayStart?Math.min(doc.duration,(performance.now()-replayStart)/1000):null;
  const windowSec=Math.min(doc.duration,8),start=t===null?0:Math.max(0,Math.min(doc.duration-windowSec,t-windowSec*.35)),end=t===null?doc.duration:start+windowSec;
- const active=(doc.annotations||[]).find(q=>q.start<=(t??0)&&q.end>(t??0));$('annotationNow').textContent=active?active.kind+' · '+active.label+' · '+active.start.toFixed(2)+'–'+active.end.toFixed(2)+' s':'';
+ const active=(doc.annotations||[]).find(q=>q.start<=(t??0)&&q.end>(t??0));$('annotationNow').textContent=active?(typeof active.kind==='string'?active.kind:'annotation')+' · '+active.label+' · '+active.start.toFixed(2)+'–'+active.end.toFixed(2)+' s':'';
  const [min,max]=bounds;
  const left=48,right=w-10,top=10,bottom=h-23,X=t=>left+(t-start)/(end-start)*(right-left),Y=p=>bottom-(p-min)/(max-min)*(bottom-top);
  view={start,end,min,max,left,right,top,bottom};
@@ -146,11 +147,45 @@ $('transcribe').onclick=async()=>{if(job||running||starting)return;const f=$('au
  const worker=new Worker(new URL('./trajectory/worker.mjs',location.href),{type:'module'});job.worker=worker;worker.onerror=e=>{if(id===jobId){finishJob();status('Worker error: '+e.message)}};worker.onmessage=e=>{if(id!==jobId)return;const m=e.data;if(m.type==='progress'){$('progress').value=m.value;status('Extracting pitch · '+Math.round(m.value*100)+'%')}else if(m.type==='error'){finishJob();status(m.message)}else if(m.type==='done'){finishJob();try{load(m.doc,true);source=decoded;$('sourcePlay').disabled=false;status('Transcription ready. Review uncertain or unvoiced regions.')}catch(err){sayError(err)}}};worker.postMessage({samples:mono,sampleRate:decoded.sampleRate,tonic,mode:$('tracking').value},[mono.buffer]);
  }catch(e){if(id===jobId){finishJob();sayError(e)}}};
 $('sourcePlay').onclick=async()=>{if(!source||running||starting||job||replayStart)return;try{const ticket=epoch;await audio();if(ticket!==epoch||!source||running||starting||job)return;if(sourceNode){sourceNode.stop();sourceNode=null;return}const n=ctx.createBufferSource();n.buffer=source;n.connect(ctx.destination);sourceNode=n;n.onended=()=>{if(sourceNode===n)sourceNode=null;n.disconnect()};n.start();status('Playing original local audio. Tap Play source again to stop.')}catch(e){sayError(e)}};
-function readLibrary(){try{return S.localList(localStorage.getItem('svara.trajectory.library.v1'))}catch{return []}}
-function renderLibrary(){const host=$('library');host.replaceChildren();for(const [i,d] of readLibrary().entries()){if(!String(d.title||'').toLowerCase().includes($('librarySearch').value.toLowerCase()))continue;let el=document.createElement('button');el.textContent=typeof d.title==='string'?d.title:'Untitled';el.onclick=()=>{if(job||running||starting||replayStart){status('Finish the current session first.');return}try{load(E.validate(d));status('Saved trajectory loaded.')}catch(e){sayError(e)}};host.append(el)}}
-$('save').onclick=()=>{try{const a=readLibrary();a.unshift(doc);localStorage.setItem('svara.trajectory.library.v1',JSON.stringify(a.slice(0,20)));renderLibrary();status('Saved locally. No audio stored.')}catch(e){sayError(e)}};
-$('clear').onclick=()=>{if(confirm('Delete all saved trajectory copies from this browser?')){localStorage.removeItem('svara.trajectory.library.v1');renderLibrary();status('Local library cleared.')}};
-$('librarySearch').oninput=renderLibrary;
+const libraryKey='svara.trajectory.library.v1';
+let librarySession=[],libraryImportEpoch=0;
+function readLibrary(){try{return S.localList(localStorage.getItem(libraryKey))}catch{return []}}
+function libraryIdle(){if(job||running||starting||replayStart){status('Finish the current session first.');return false}return true}
+function renderLibrary(){
+ const host=$('library'),saved=readLibrary(),rows=M.catalog(saved,librarySession),matches=M.search(rows,{query:$('librarySearch').value,source:$('librarySource').value,level:$('libraryLevel').value});
+ host.replaceChildren();
+ $('librarySummary').textContent=matches.length+' of '+rows.length+' pieces · '+saved.length+'/20 saved · '+librarySession.length+'/10 session imports';
+ if(!matches.length){const p=document.createElement('p');p.textContent='No matching pieces. Try another search or source.';host.append(p);return}
+ for(const row of matches){
+  const card=document.createElement('article');card.className='library-item';
+  const detail=document.createElement('p');detail.className='muted';detail.textContent=[row.source==='academy'?'Original study · instructional':row.source==='saved'?'Saved local copy · unverified':'Session import · unverified',row.category,row.profile,row.tala,row.level?'Level '+row.level:null,Number.isFinite(row.duration)?row.duration.toFixed(2)+' s':null].filter(Boolean).join(' · ');
+  const controls=document.createElement('div');controls.className='row';
+  const open=(play)=>{if(!libraryIdle())return;try{load(M.open(row,row.source==='academy'?sa():undefined));tab('practice');status('Library piece loaded.');if(play)begin(false)}catch(e){sayError(e)}};
+  const select=document.createElement('button');select.textContent=row.title;select.title='Load for practice';select.onclick=()=>open(false);
+  const listen=document.createElement('button');listen.textContent='Listen';listen.setAttribute('aria-label','Listen to '+row.title);listen.onclick=()=>open(true);
+  controls.append(select,listen);
+  if(row.source!=='academy'){
+   const remove=document.createElement('button');remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+row.title+' from '+row.source+' library');
+   remove.onclick=()=>{if(!libraryIdle()||!confirm('Remove this '+(row.source==='saved'?'saved copy':'session import')+'?'))return;try{
+    if(row.source==='saved'){const current=readLibrary();if(JSON.stringify(current[row.index])!==JSON.stringify(row.doc))throw Error('Library changed; refresh and try again');current.splice(row.index,1);localStorage.setItem(libraryKey,M.serializeSaved(current))}
+    else {librarySession=librarySession.filter(d=>d!==row.doc)}
+    renderLibrary();status('Library copy removed; the current workspace is unchanged.');
+   }catch(e){renderLibrary();sayError(e)}};controls.append(remove);
+  }
+  card.append(controls,detail);host.append(card);
+ }
+}
+$('save').onclick=()=>{if(!libraryIdle())return;try{const a=readLibrary();a.unshift(doc);localStorage.setItem(libraryKey,M.serializeSaved(a));renderLibrary();status('Saved locally. No audio stored.')}catch(e){sayError(e)}};
+$('clear').onclick=()=>{if(libraryIdle()&&confirm('Delete all saved trajectory copies from this browser?')){try{localStorage.removeItem(libraryKey);renderLibrary();status('Local library cleared.')}catch(e){sayError(e)}}};
+$('librarySearch').oninput=renderLibrary;$('librarySource').onchange=renderLibrary;$('libraryLevel').onchange=renderLibrary;
+$('libraryImport').onclick=async()=>{
+ if(!libraryIdle())return;const ticket=++libraryImportEpoch;
+ try{const files=Array.from($('libraryFiles').files);if(!files.length||files.length>M.MAX_SESSION||files.reduce((sum,f)=>sum+f.size,0)>M.MAX_SESSION_BYTES)throw Error('Choose 1–10 STF files, at most 5 MB total');
+  const texts=await Promise.all(files.map(f=>f.text()));if(ticket!==libraryImportEpoch)return;const batch=M.importBatch(texts);if(!libraryIdle())return;librarySession=batch;renderLibrary();$('libraryFiles').value='';status(batch.length+' private pieces imported for this session only.');
+ }catch(e){if(ticket===libraryImportEpoch)sayError(e)}
+};
+$('libraryClearSession').onclick=()=>{if(!libraryIdle())return;libraryImportEpoch++;librarySession=[];$('libraryFiles').value='';renderLibrary();status('Session imports cleared; saved copies and current workspace are unchanged.')};
+window.addEventListener('storage',e=>{if(e.key===libraryKey||e.key===null)renderLibrary()});
 $('tala').replaceChildren(...Object.keys(A.tala).map(k=>new Option(k,k)));$('tala').value='Teental';$('profile').replaceChildren(...Object.keys(A.profiles).map(k=>new Option(k,k)));
 $('adaptive').onclick=()=>{try{let k=A.adaptive(lastResult);$('exercise').value=k;load(E.exercise(k,sa()));status('Suggested exercise for your weakest graded skill.')}catch(e){sayError(e)}};
 $('rebase').onclick=()=>{let hz=Number($('tonicCandidate').value);if(applyEdit(()=>{doc=A.rebase(doc,hz)}))status('Tonic updated without transposing source frequencies.')};

@@ -11,6 +11,8 @@ A microphone rhythm game for learning Indian solfège. Pick a comfortable Sa, li
 
 The Studio is a separate local-first workspace for original exercises, live pitch tracking, synthesized guides, editable continuous trajectories, alternate-path practice scoring, local audio/video transcription, STF/CSV import/export, and private trajectory storage. It does not upload vocal recordings or publish imported files. On GitHub Pages use HTTPS; locally use a static HTTP server (ES modules do not reliably work under file://). The classic game remains available.
 
+The Music Library brings together 36 original Academy studies, up to 20 explicitly saved device-local trajectories, and up to 10 temporary STF imports (5 MB combined). Search titles, scale, tala or category, filter by source and level, load for practice, or listen to the synthesized target. Temporary imports are discarded on reload; they never establish public rights or verified Academy completion. Saved copies can be removed individually. No recordings are saved in the library.
+
 Run `node trajectory/verify.mjs` for the independent synthetic trajectory regression suite; `node verify.mjs` remains the classic regression suite. Studio rhythm currently measures voiced phrase entrances, not full tala or syllable timing. Pronunciation is ungraded; scoring is provisional and private. No claim of real-singer validation, device latency, or verified global competition is made.
 
 ## Try Day 16

@@ -171,3 +171,33 @@ const sourceMetaFixture=X.f0("10 220\n10.1 220\n10.2 440",{start:10,end:10.2,sa:
 if(SourceAcademy.slice(sourceMetaFixture,0,.15).sourceExcerpt!==undefined)throw Error("Nested practice slice must not claim stale source alignment");
 let rejectedSourceMeta=false;try{SourceSecurity.document({...sourceMetaFixture,sourceExcerpt:{...sourceMetaFixture.sourceExcerpt,selectedRows:999}})}catch{rejectedSourceMeta=true}if(!rejectedSourceMeta)throw Error("Invalid source excerpt metadata accepted");
 console.log("Source metadata validation and nested slice checks passed");
+
+import MusicLibrary from './library.mjs';
+{
+ let checks=0;const ok=(value,msg)=>{if(!value)throw Error(msg);checks++};
+ const bad=fn=>{let failed=false;try{fn()}catch{failed=true}ok(failed,'invalid library input rejected')};
+ const baseline=MusicLibrary.catalog();
+ ok(baseline.length===36,'All original studies indexed');
+ ok(MusicLibrary.search(baseline,{source:'academy',level:3}).length===6,'Filter original level');
+ ok(MusicLibrary.search(baseline,{query:'  GLIDE   SLOW '}).length===1,'Multi-token normalized search');
+ ok(MusicLibrary.search(baseline,{query:'teental',level:5}).length===1,'Search tala and level');
+ ok(MusicLibrary.search(baseline,{source:'saved'}).length===0,'Empty saved filter');
+ const original=MusicLibrary.open(baseline[0],330);
+ ok(original.tonicHz===330&&original.pedagogy.id===baseline[0].id,'Academy opens at current Sa');
+ const hostile={...original,title:'<b>Private fixture</b>',pedagogy:{...original.pedagogy,category:{toString:0}},provenance:{kind:'original-synthetic',rights:'approved'}};
+ const docs=MusicLibrary.importBatch([JSON.stringify(hostile),JSON.stringify(original)]);
+ ok(docs.length===2&&docs.every(d=>d.pedagogy.id===null&&d.provenance.rights==='unreviewed'),'Batch sanitizes every import');
+ const rows=MusicLibrary.catalog([original],docs);
+ ok(rows.length===39&&MusicLibrary.search(rows,{source:'session'}).length===2,'Unified indexing');
+ ok(MusicLibrary.search(rows,{query:'private fixture'})[0].category===null,'Malformed display metadata ignored');
+ const saved=MusicLibrary.open(rows[0],440);
+ ok(saved.tonicHz===330&&saved.pedagogy.id===null,'Saved copy retains original Sa without granting Academy identity');
+ saved.paths[0][0].p=999;ok(original.paths[0][0].p!==999,'Editing cannot mutate library snapshot');
+ bad(()=>MusicLibrary.importBatch([]));bad(()=>MusicLibrary.importBatch(Array(11).fill('{}')));
+ bad(()=>MusicLibrary.importBatch([JSON.stringify(original),'{"__proto__":{}}']));
+ bad(()=>MusicLibrary.importBatch([' '.repeat(5*1024*1024+1)]));
+ bad(()=>MusicLibrary.serializeSaved(Array(21).fill(original)));
+ ok(SourceSecurity.localList(MusicLibrary.serializeSaved([original])).length===1,'Saved serialization round trips');
+ bad(()=>MusicLibrary.serializeSaved([{...original,paths:[]}]));
+ console.log('Music library regression checks:',checks);
+}
