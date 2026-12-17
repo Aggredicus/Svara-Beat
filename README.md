@@ -13,6 +13,8 @@ The Studio is a separate local-first workspace for original exercises, live pitc
 
 The Music Library brings together 36 original Academy studies, up to 20 explicitly saved device-local trajectories, and up to 10 temporary STF imports (5 MB combined). Search titles, scale, tala or category, filter by source and level, load for practice, or listen to the synthesized target. Temporary imports are discarded on reload; they never establish public rights or verified Academy completion. Saved copies can be removed individually. No recordings are saved in the library.
 
+The research tab also runs a paired local-audio accuracy benchmark against timestamped F0 or STF raw reference frames, comparing YIN and the DSP ensemble on the same 16 kHz excerpt. Reports distinguish alignment coverage from pitch/chroma and voicing accuracy, retain input fingerprints, and do not publish audio or reference data. See the protocol in the trajectory README.
+
 Run `node trajectory/verify.mjs` for the independent synthetic trajectory regression suite; `node verify.mjs` remains the classic regression suite. Studio rhythm currently measures voiced phrase entrances, not full tala or syllable timing. Pronunciation is ungraded; scoring is provisional and private. No claim of real-singer validation, device latency, or verified global competition is made.
 
 ## Try Day 16
