@@ -239,3 +239,40 @@ import AudioBenchmark from './audio-benchmark.mjs';
  bad(()=>AudioBenchmark.run(samples,sr,referenceRows,{...settings,duration:1}));
  console.log('Paired audio benchmark regression:',JSON.stringify({checks,fixture:'synthetic harmonic tone and silence; transition frames deliberately omitted',results:report.results.map(x=>({mode:x.mode,coverage:x.metrics.alignmentCoverage,pitch50:x.metrics.rawPitchAccuracy50Matched,voicingF1:x.metrics.voicing.f1,medianCents:x.metrics.medianAbsoluteCents}))}));
 }
+
+// Audio startup, bounded analysis gain, adversarial train/holdout and Lab score bridge.
+import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS} from './audio-ux.mjs';
+import {livePitch} from './live-pitch.mjs';
+import {vocalPlan} from './vocal-plan.mjs';
+import {experiment,experimentAudio,renderVoice,wav,RATE} from './adversarial.mjs';
+{
+ const assert=(await import('node:assert/strict')).default;
+ assert.equal(outputGain(0),0);assert.equal(outputGain(100),1);assert.equal(volume(999),100);assert.equal(volume('invalid'),80);
+ assert.ok(outputGain(80)>outputGain(30));assert.equal(COUNT_IN_SECONDS,2);
+ assert.equal(microphoneConstraints('browser').audio.echoCancellation,true);assert.equal(microphoneConstraints('raw').audio.echoCancellation,false);
+ assert.equal(microphoneConstraints('raw').audio.autoGainControl,false);assert.match(signalLevel(.002),/very quiet/);
+ const fake={state:'running',currentTime:0,resume:async()=>{}},clock=setInterval(()=>fake.currentTime+=.04,20);
+ try{assert.equal(await readyAudio(fake,()=>true,500),true)}finally{clearInterval(clock)}
+ assert.equal(await readyAudio(fake,()=>false,100),false);
+ await assert.rejects(()=>readyAudio({state:'suspended',currentTime:0,resume:()=>new Promise(()=>{})},()=>true,30),/did not resume/);
+ const quiet=Float32Array.from({length:1200},(_,i)=>.004*Math.sin(2*Math.PI*220*i/16000));
+ assert.equal(E.detect(quiet,16000).hz,0);assert.ok(Math.abs(livePitch(quiet,16000).hz-220)<2);
+ assert.ok(livePitch(quiet,16000).rms<.004);assert.equal(livePitch(new Float32Array(1200),16000).hz,0);
+ const doc=E.exercise('meend'),plan=vocalPlan(doc);
+ assert.deepEqual(plan.path,doc.paths[0].map(({t,p})=>({t,p})));
+ assert.throws(()=>vocalPlan(doc,2));assert.throws(()=>vocalPlan({...doc,tonicHz:880},0));
+ const voice=renderVoice(plan,'quiet',101,1);
+ assert.deepEqual(renderVoice(plan,'quiet',101,1).samples,voice.samples);
+ assert.notDeepEqual(renderVoice(plan,'quiet',203,1).samples,voice.samples);
+ assert.equal(new DataView(wav(voice.samples)).getUint32(40,true),voice.samples.length*2);
+ const report=experiment(doc);assert.equal(report.train.length,4);assert.equal(report.holdout.length,4);
+ assert.ok(report.splits.train.every(s=>!report.splits.holdout.includes(s)));
+ const baseline=report.holdout[0],candidate=report.holdout[2];
+ assert.ok(candidate.meanOverall>baseline.meanOverall+.08,'Quiet-input normalization improves held-out synthetic result');
+ assert.ok(candidate.scenarios.filter(q=>q.scenario==='quiet').every(q=>q.pitch50>.85),'Quiet voicing recovered');
+ assert.ok(candidate.scenarios.filter(q=>q.scenario==='guideOnly').every(q=>q.falseAlarm!==null),'Guide-only false alarms explicitly measured');
+ const imported=experimentAudio(voice.samples,voice.reference);
+ assert.equal(imported.source,'user-supplied synthetic PCM; commanded/unverified reference');
+ assert.ok(imported.holdout.every(q=>Number.isFinite(q.meanOverall)));
+ console.log('Adversarial microphone regression: '+JSON.stringify({selection:report.selection,train:report.train.map(q=>[q.policy,q.meanOverall]),holdout:report.holdout.map(q=>[q.policy,q.meanOverall]),guideOnlyFalseAlarm:candidate.scenarios.filter(q=>q.scenario==='guideOnly').map(q=>q.falseAlarm)}));
+}

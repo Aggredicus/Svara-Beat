@@ -18,14 +18,14 @@ function wav(seconds=4){
   return buf;
 }
 await writeFile(fixture,wav());
-const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+fixture]});
+const browser=await chromium.launch({headless:true,...(process.env.SVARA_CHROMIUM?{executablePath:process.env.SVARA_CHROMIUM}:{}),args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+fixture]});
 let checks=0;
 function ok(value,message){assert.ok(value,message);checks++}
 try{
  for(const [name,viewport] of Object.entries({desktop:{width:1280,height:800},phonePortrait:{width:412,height:915},phoneLandscape:{width:915,height:412}})){
   const ctx=await browser.newContext({viewport,permissions:['microphone'],acceptDownloads:true});
   const page=await ctx.newPage(),errors=[],failures=[],outbound=[];
-  await page.addInitScript(()=>{const m=navigator.mediaDevices;if(m){const original=m.getUserMedia.bind(m);window.__testTracks=[];m.getUserMedia=async(...args)=>{const s=await original(...args);window.__testTracks.push(...s.getTracks());return s}}});
+  await page.addInitScript(()=>{const m=navigator.mediaDevices;if(m){const original=m.getUserMedia.bind(m);window.__testTracks=[];window.__testAudio=[];window.__testMicReady=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(at){window.__testAudio.push({at,now:this.context.currentTime,wall:performance.now()});return start.call(this,at)};m.getUserMedia=async(...args)=>{const s=await original(...args);await new Promise(r=>setTimeout(r,500));window.__testMicReady=performance.now();window.__testTracks.push(...s.getTracks());return s}}});
   page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith(base))outbound.push(req.url())});
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',req=>{if(req.url().startsWith(base)&&!req.url().includes('csp-probe=1'))failures.push(req.url()+': '+req.failure()?.errorText)});
   page.on('response',res=>{if(res.url().startsWith(base)&&res.status()>=400)failures.push(res.url()+': '+res.status())});
@@ -143,6 +143,11 @@ try{
    await $('reviewPitch').click();ok((await $('pitchReview').innerText()).includes('proposed octave corrections'),'Pitch evidence review');
    ok(await $('applyPitch').isDisabled(),'Clean synthetic voice has no proposed octave corrections');
    if(name==='desktop'){
+    await $('researchTab').click();
+    const vocalDownload=page.waitForEvent('download');await $('vocalExport').click();ok((await vocalDownload).suggestedFilename()==='svara-vocal-trajectory.json','Continuous vocal plan exported');
+    await $('stressRun').click();await page.waitForFunction(()=>document.querySelector('#stressResult').textContent.includes('Training-selected policy'),{},{timeout:30000});
+    ok(await $('stressExport').isEnabled(),'Held-out adversarial worker report available');
+    await $('editorTab').click();
     const raw=Array.from({length:41},(_,i)=>({t:i/40,p:i===20?1200:0,confidence:i===20?.4:.95}));
     const stf={format:'STF',version:'0.1',title:'Octave fixture',tonicHz:220,duration:1,paths:[raw],raw};
     await $('importKind').selectOption('auto');await $('importFile').setInputFiles({name:'octave.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(stf))});await $('import').click();
@@ -153,7 +158,14 @@ try{
     await $('audioFile').setInputFiles(fixture);await $('transcribe').click();
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Transcription ready'),{},{timeout:30000});
    }
-   await $('practiceTab').click();await $('sing').click();
+   await $('practiceTab').click();
+   ok(await $('tracking').inputValue()==='accurate','Accurate tracking on a fresh session');
+   ok(await $('guide').isChecked(),'Guide enabled on fresh session');
+   await $('sing').click();
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Get ready'),{},{timeout:15000});
+   ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady);return a.length>=3&&Math.max(...a.map(x=>x.at-x.now))>=1.9}),'Count-in and guide scheduled after delayed microphone acquisition');
+   ok(await $('outputVolume').isEnabled(),'Volume remains adjustable during singing');
+   await $('outputVolume').fill('95');ok((await $('outputLevel').innerText())==='95%','Live playback volume display');
    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');

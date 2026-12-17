@@ -60,3 +60,33 @@ Run `node verify.mjs` on Node 24 or later. Tests cover synthetic pitch tracking,
 Your performance history stays in the current browser. After a qualifying full-speed run, **Review score on GitHub** opens a prefilled issue. Check it and submit only if you want your username, song and four scores publicly visible. This can notify repository subscribers. Never include a recording or personal details. No issue is created automatically. Reuse the same issue by updating its first line to the new score data if you prefer.
 
 Choose **Leaderboard → Public** to read GitHub on demand. For each song the game takes the best self-reported result per GitHub username from the latest 500 open issues and pull requests, ignoring pull requests and invalid scores. Closing an issue removes it from standings after refresh, although its GitHub history remains public. Read requests are cached briefly and subject to GitHub rate limits. Old hosted scores and local data from other domains are separate. The legacy Worker and SQL are retained as source only and are unused by GitHub Pages.
+
+### Microphone reliability and Svara Lab vocal loop
+
+Studio now opens with Accurate tracking and the guide enabled. The media-output
+slider (0–100%, stored on this device) controls guide, count-in, drone, tala
+clicks and local source playback; it never monitors or amplifies the microphone.
+After microphone permission, Studio resumes and observes the AudioContext clock
+and schedules a two-second ungraded count-in. The microphone RMS indicator is
+dBFS (not SPL); quiet input is normalized only for pitch DSP. If playback is
+still quiet, check OS media volume, try wired headphones and choose Raw; browser
+and Bluetooth communication routes can affect physical output. Changing volume
+during experimental calibrated echo stops the run so the calibration cannot be
+silently reused at the wrong gain.
+
+In Research, export **Svara Lab vocal score** from a selected path (up to 60 s,
+65–1100 Hz). Use Practice a passage for longer songs. In the matching Svara Lab
+Vocal Scene update, import the score, select a vowel, sing it, and download WAV
+and commanded F0 CSV. Back in Studio's paired benchmark, use the same Sa, zero
+offsets, correct duration and "Annotated unvoiced"; authorize private processing
+then run the paired or imported-WAV stress benchmark. No lyrics are inferred;
+the reference is commanded pitch, not measured human ground truth.
+
+The local stress laboratory selects among legacy Fast, legacy Accurate and
+normalized Accurate policies using two training seeds; it reports separate
+two-seed holdout results, not independent singers. It covers quiet voice, noise,
+modulation, harmonics, delayed onset, speaker bleed and guide-only leakage.
+External PCM cases use level/noise/tremolo/first-difference perturbations rather
+than resynthesizing exact vibrato. Results never auto-change settings. Real
+speaker bleed can still masquerade as voice; use headphones for clean scoring.
+See [microphone verification](trajectory/MICROPHONE-VERIFICATION.md).

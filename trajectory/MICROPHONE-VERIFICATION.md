@@ -1,0 +1,52 @@
+# Microphone reliability and adversarial evaluation
+
+## Behavior and acceptance
+- Default Accurate ensemble, guide enabled; 80% saved media output slider.
+- Guide peak raised from .08 to .28 before master gain; output is bounded and
+  gain transitions are smoothed. Mic is never routed to the speakers.
+- After permission, audio clock must actually progress, then count-in clicks
+  precede the target by two seconds. Interrupted output stops the session.
+- Mic constraints request mono, no speech AGC or noise suppression; diagnostics
+  report actual browser settings where exposed. Low-level DSP gain is capped at
+  12×; signals below RMS .0015 are withheld instead of amplifying silence.
+- Volume remains adjustable during practice; experimental calibrated mode must
+  restart after any gain change. No private PCM is retained or uploaded.
+
+## Measured original fixture (Node 24, Dec 17 2026)
+
+Eight synthetic situations, two train and two held-out seeds, first three
+seconds of an original Meend exercise. Overall accuracy is mean per scenario,
+with correct unvoiced and pitch within 50 cents both counted. The 0.5 normalized
+policy is the live default; the tiny synthetic advantage of 0.65 did not
+generalize to the actual Lab renderer.
+
+| Candidate | Train | Held out |
+|---|---:|---:|
+| Legacy Fast | 75.00% | 74.95% |
+| Legacy Accurate | 74.90% | 74.90% |
+| Normalized Accurate (0.5) | 87.40% | 87.40% |
+| Normalized Accurate (0.65) | 87.50% | 87.45% |
+
+Quiet synthetic input: legacy missed all frames; normalized recovered them.
+Guide-only leakage: false-alarm rate 100% for both normalized thresholds in
+this deliberately uncancelled mixture. Do not interpret the algorithm as
+speaker identification or validated echo cancellation.
+
+## Actual Svara Lab round trip
+The existing Lab `makePCM` formant engine (not a replacement oscillator)
+rendered the original 4.5 s Meend plan, using continuous pitch and a single
+ā vowel at 32 kHz. Downsampled to 16 kHz by pair averaging. Against its
+commanded F0 CSV the baseline raw pitch-within-50-cent accuracy was 97.22% in
+both modes; median absolute error 2.02 cents Fast and 1.10 cents Accurate.
+Perturbed actual PCM: held-out overall Fast 61.35%, legacy Accurate 64.22%,
+normalized Accurate 0.5 73.44%, normalized Accurate 0.65 70.57%. Quiet
+normalized pitch accuracy 73.33% and 74.17% on two holdout seeds; both legacy
+modes 0%. These are synthetic control-score comparisons, not human vocal or
+phone playback validation.
+
+Reproduce with `node trajectory/verify.mjs` and, after checking out the Lab
+vocal-score branch, `node trajectory/chimera-roundtrip.mjs /path/to/Svara-Lab/index.html`.
+The latter reads local Lab source for a test only; it imports no external
+network code at runtime. Browser tests include delayed mic permission, scheduled
+count-in, default settings and live slider; a real Android media route must
+still be checked on-device. No data from external corpora is included.
