@@ -4,7 +4,7 @@ const converter = (function converter(E,S){
  const finite=Number.isFinite;
  function rows(text){if(typeof text!=="string"||text.length>10*1024*1024)throw Error("Source text exceeds 10 MB");let a=text.replace(/^\uFEFF/,"").split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith("#"));if(!a.length||a.length>500000)throw Error("Expected 1–500,000 source rows");return a}
  function num(v,label){if(typeof v!=="string"||!v.trim()||!finite(Number(v)))throw Error("Invalid "+label);return Number(v)}
- function window(start,end){if(!finite(start)||!finite(end)||start<0||end-start<.1||end-start>300)throw Error("Choose a source interval of 0.1–300 seconds");return end-start}
+ function window(start,end){const duration=end-start;if(!finite(start)||!finite(end)||start<0||duration<.1-1e-9||duration>300+1e-9)throw Error("Choose a source interval of 0.1–300 seconds");return Math.min(300,duration)}
  function f0(text,{start,end,sa,maxGap=.1,title="Imported source excerpt"}){
   const duration=window(start,end);if(!finite(sa)||sa<55||sa>880||!finite(maxGap)||maxGap<.02||maxGap>1)throw Error("Invalid tonic or maximum sample gap");
   let a=rows(text);if(/^(?:time|timestamp)[,\s]+(?:hz|frequency|f0)$/i.test(a[0]))a.shift();

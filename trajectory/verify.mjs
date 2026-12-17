@@ -201,3 +201,79 @@ import MusicLibrary from './library.mjs';
  bad(()=>MusicLibrary.serializeSaved([{...original,paths:[]}]));
  console.log('Music library regression checks:',checks);
 }
+
+import AudioBenchmark from './audio-benchmark.mjs';
+{
+ let checks=0;const ok=(v,m)=>{if(!v)throw Error(m);checks++};
+ const bad=fn=>{let caught=false;try{fn()}catch{caught=true}ok(caught,'reject malformed benchmark input')};
+ const refText='time,hz\n10,220\n10.025,0\n10.05,440\n10.075,220\n10.099,220\n10.1,440';
+ const ref=AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'unvoiced'});
+ ok(ref.observed===5&&ref.points.length===5,'Native F0 excludes end boundary and retains source samples');
+ const unknown=AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'unknown'});
+ ok(unknown.excludedUnknown===1&&unknown.points.length===4,'Unknown zero is not annotated silence');
+ const estimate={tonicHz:440,duration:.1,raw:[{t:0,p:-1200},{t:.025,p:null},{t:.05,p:-1200},{t:.075,p:-1100},{t:.1,p:-1200}]};
+ const m=AudioBenchmark.score(ref,estimate,.025);
+ ok(m.matched===4&&m.unmatched===1&&m.alignmentCoverage===.8,'Synthetic duplicate endpoint cannot inflate alignment');
+ ok(m.voicing.tp===3&&m.voicing.tn===1&&m.voicing.fp===0&&m.voicing.fn===0,'Voicing confusion');
+ ok(m.rawPitchAccuracy25Matched===1/3&&m.rawPitchAccuracy50Matched===1/3,'Absolute pitch and different tonics');
+ ok(m.rawChromaAccuracy50Matched===2/3&&m.overallAccuracy50Matched===.5,'Octave error separated from chroma');
+ ok(m.medianAbsoluteCents===100,'Median cents error');
+ const stf={format:'STF',version:'0.1',title:'Input fixture',tonicHz:220,duration:.2,paths:[[{t:0,p:0},{t:.2,p:0}]],raw:[{t:0,p:0,confidence:0},{t:.05,p:100,confidence:0},{t:.1,p:null,confidence:0},{t:.15,p:0,confidence:0},{t:.2,p:0,confidence:0}]};
+ const r2=AudioBenchmark.reference(JSON.stringify(stf),{kind:'stf',start:.05,duration:.1,sa:440,nulls:'unvoiced'});
+ ok(r2.points.length===2&&r2.points[0].t===0&&r2.tonicHz===220&&r2.points[1].p===null,'STF uses raw observation times, not target path or supplied tonic');
+ bad(()=>AudioBenchmark.reference(JSON.stringify({...stf,raw:undefined}),{kind:'stf',start:0,duration:.1,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(JSON.stringify(stf),{kind:'stf',start:.15,duration:.1,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(refText,{kind:'f0',start:0,duration:61,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'ambiguous'}));
+ const sr=AudioBenchmark.RATE,duration=2,samples=Float32Array.from({length:sr*duration},(_,i)=>i<sr*.5||i>=sr*1.5?0:.2*Math.sin(2*Math.PI*220*i/sr)+.06*Math.sin(4*Math.PI*220*i/sr));
+ // Omit transitions by design, so this measures steady synthetic pitch/silence, not onset precision.
+ const referenceRows=Array.from({length:80},(_,i)=>i*.025).filter(t=>t<.4||t>.6&&t<1.4||t>1.6).map(t=>[t+7,t>.6&&t<1.4?220:0].join(',')).join('\n');
+ const progress=[];const settings={audioStart:0,referenceStart:7,duration,sa:220,kind:'f0',nulls:'unvoiced'};
+ const report=AudioBenchmark.run(samples,sr,referenceRows,settings,p=>progress.push(p));
+ ok(report.results.length===2&&report.results.every(x=>x.detectorFrames===80),'Actual two-detector inference on identical PCM');
+ ok(report.results.every(x=>x.metrics.alignmentCoverage===1&&x.metrics.rawPitchAccuracy50Matched>.95&&x.metrics.voicing.f1>.95),'Steady harmonic/silence fixture');
+ ok(report.results.every(x=>x.metrics.medianAbsoluteCents<5),'Synthetic pitch median');
+ ok(progress.some(p=>p.mode==='fast'&&p.value===1)&&progress.some(p=>p.mode==='accurate'&&p.value===1),'Both detectors finish');
+ ok(report.referenceVerified===false&&report.publicReleaseApproved===false,'No implied validation or rights');
+ bad(()=>AudioBenchmark.run(samples,48000,referenceRows,settings));
+ bad(()=>AudioBenchmark.run(samples,sr,referenceRows,{...settings,duration:1}));
+ console.log('Paired audio benchmark regression:',JSON.stringify({checks,fixture:'synthetic harmonic tone and silence; transition frames deliberately omitted',results:report.results.map(x=>({mode:x.mode,coverage:x.metrics.alignmentCoverage,pitch50:x.metrics.rawPitchAccuracy50Matched,voicingF1:x.metrics.voicing.f1,medianCents:x.metrics.medianAbsoluteCents}))}));
+}
+
+// Audio startup, bounded analysis gain, adversarial train/holdout and Lab score bridge.
+import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS,countdownLabel} from './audio-ux.mjs';
+import {livePitch} from './live-pitch.mjs';
+import {vocalPlan} from './vocal-plan.mjs';
+import {experiment,experimentAudio,renderVoice,wav,RATE} from './adversarial.mjs';
+{
+ const assert=(await import('node:assert/strict')).default;
+ assert.equal(outputGain(0),0);assert.equal(outputGain(100),1);assert.equal(volume(999),100);assert.equal(volume('invalid'),80);
+ assert.ok(outputGain(80)>outputGain(30));assert.equal(COUNT_IN_SECONDS,3);
+ assert.deepEqual([3.12,3,2.01,2,1.01,1,.001,0,-.25,NaN].map(countdownLabel),['','3','3','2','2','1','1','','',''],'Count in 3–2–1, blank at the downbeat');
+ assert.equal(microphoneConstraints('browser').audio.echoCancellation,true);assert.equal(microphoneConstraints('raw').audio.echoCancellation,false);
+ assert.equal(microphoneConstraints('raw').audio.autoGainControl,false);assert.match(signalLevel(.002),/very quiet/);
+ const fake={state:'running',currentTime:0,resume:async()=>{}},clock=setInterval(()=>fake.currentTime+=.04,20);
+ try{assert.equal(await readyAudio(fake,()=>true,500),true)}finally{clearInterval(clock)}
+ assert.equal(await readyAudio(fake,()=>false,100),false);
+ await assert.rejects(()=>readyAudio({state:'suspended',currentTime:0,resume:()=>new Promise(()=>{})},()=>true,30),/did not resume/);
+ const quiet=Float32Array.from({length:1200},(_,i)=>.004*Math.sin(2*Math.PI*220*i/16000));
+ assert.equal(E.detect(quiet,16000).hz,0);assert.ok(Math.abs(livePitch(quiet,16000).hz-220)<2);
+ assert.ok(livePitch(quiet,16000).rms<.004);assert.equal(livePitch(new Float32Array(1200),16000).hz,0);
+ const doc=E.exercise('meend'),plan=vocalPlan(doc);
+ assert.deepEqual(plan.path,doc.paths[0].map(({t,p})=>({t,p})));
+ assert.throws(()=>vocalPlan(doc,2));assert.throws(()=>vocalPlan({...doc,tonicHz:880},0));
+ const voice=renderVoice(plan,'quiet',101,1);
+ assert.deepEqual(renderVoice(plan,'quiet',101,1).samples,voice.samples);
+ assert.notDeepEqual(renderVoice(plan,'quiet',203,1).samples,voice.samples);
+ assert.equal(new DataView(wav(voice.samples)).getUint32(40,true),voice.samples.length*2);
+ const report=experiment(doc);assert.equal(report.train.length,4);assert.equal(report.holdout.length,4);
+ assert.ok(report.splits.train.every(s=>!report.splits.holdout.includes(s)));
+ const baseline=report.holdout[0],candidate=report.holdout[2];
+ assert.ok(candidate.meanOverall>baseline.meanOverall+.08,'Quiet-input normalization improves held-out synthetic result');
+ assert.ok(candidate.scenarios.filter(q=>q.scenario==='quiet').every(q=>q.pitch50>.85),'Quiet voicing recovered');
+ assert.ok(candidate.scenarios.filter(q=>q.scenario==='guideOnly').every(q=>q.falseAlarm!==null),'Guide-only false alarms explicitly measured');
+ const imported=experimentAudio(voice.samples,voice.reference);
+ assert.equal(imported.source,'user-supplied synthetic PCM; commanded/unverified reference');
+ assert.ok(imported.holdout.every(q=>Number.isFinite(q.meanOverall)));
+ console.log('Adversarial microphone regression: '+JSON.stringify({selection:report.selection,train:report.train.map(q=>[q.policy,q.meanOverall]),holdout:report.holdout.map(q=>[q.policy,q.meanOverall]),guideOnlyFalseAlarm:candidate.scenarios.filter(q=>q.scenario==='guideOnly').map(q=>q.falseAlarm)}));
+}

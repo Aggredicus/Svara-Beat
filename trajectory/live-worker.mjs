@@ -1,4 +1,4 @@
-import A from './advanced.mjs';
+import {livePitch} from './live-pitch.mjs';
 import Q from './echo.mjs';
 let channel=null;
 self.onmessage=({data})=>{
@@ -11,7 +11,7 @@ self.onmessage=({data})=>{
   if(m.type==='model-ready'||m.type==='calibration-error'){self.postMessage(m);return}
   if(m.type!=='frame')return;
   try{
-   const start=performance.now(),z=A.ensemble(m.samples,rate,mode);
+   const start=performance.now(),z=livePitch(m.samples,rate,mode);
    self.postMessage({type:'pitch',...z,centerSeconds:m.centerSeconds,dropped:m.dropped,computeMs:performance.now()-start});
   }catch(e){self.postMessage({type:'error',message:e.message||String(e)})}
   finally{channel.postMessage({type:'ack'})}
