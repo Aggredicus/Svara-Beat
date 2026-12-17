@@ -34,7 +34,7 @@ try{
    await page.goto(base+'/studio.html',{waitUntil:'networkidle'});
    await page.waitForFunction(()=>document.querySelector('#path').options.length===1);
    ok((await $('titleText').innerText()).includes('Foundations'),'Studio initialized');
-   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal overflow at '+name);
+   const layout=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0}).slice(0,8).map(el=>({id:el.id,tag:el.tagName,right:Math.round(el.getBoundingClientRect().right)}))}));ok(layout.width<=layout.viewport+2,'No horizontal overflow at '+name+' '+JSON.stringify(layout));
    await $('academyTab').click();ok(await $('academyList').getByRole('button').count()===36,'36 Academy entries');
    await $('academyLevel').selectOption('3');ok(await $('academyList').getByRole('button').count()===6,'Academy level filter');
    await $('academySearch').fill('glide');ok(await $('academyList').getByRole('button').count()===2,'Academy text filter');
