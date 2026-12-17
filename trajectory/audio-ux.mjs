@@ -1,6 +1,11 @@
 // Audio UX policy; no microphone monitoring, network or device identifiers.
 export const DEFAULT_VOLUME=80;
-export const COUNT_IN_SECONDS=2;
+export const COUNT_IN_SECONDS=3;
+// Audio-clock seconds remaining. The pre-scheduling lead and downbeat itself
+// are deliberately blank: only 3, 2 and 1 appear during the audible count-in.
+export function countdownLabel(remaining){
+ return Number.isFinite(remaining)&&remaining>0&&remaining<=COUNT_IN_SECONDS?String(Math.ceil(remaining)):'';
+}
 export const GUIDE_PEAK=.28, BEAT_PEAK=.09, DRONE_PEAK=.04;
 export function volume(value){
  const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):DEFAULT_VOLUME;

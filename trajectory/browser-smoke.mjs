@@ -166,11 +166,14 @@ try{
     ok(await $('outputVolume').isEnabled(),'Output volume accessible during microphone route check');
     await $('stop').click();ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Audio check stop releases microphone');
    }
+   await page.evaluate(()=>{const status=document.querySelector('#status');window.__testCountdown=[];new MutationObserver(()=>window.__testCountdown.push(status.textContent)).observe(status,{childList:true,subtree:true,characterData:true})});
    await $('sing').click();
-   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Get ready'),{},{timeout:15000});
-   ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady);return a.length>=3&&Math.max(...a.map(x=>x.at-x.now))>=1.9}),'Count-in and guide scheduled after delayed microphone acquisition');
+   await page.waitForFunction(()=>document.querySelector('#status').textContent==='3',{},{timeout:15000});
+   ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady).map(x=>x.at).sort((x,y)=>x-y);return a.length>=4&&a.some(t=>[1,2,3].every(n=>a.some(u=>Math.abs(u-(t+n))<.01)))}),'Three count-in clicks and guide scheduled one second apart after delayed microphone acquisition');
    ok(await $('outputVolume').isEnabled(),'Volume remains adjustable during singing');
    await $('outputVolume').fill('95');ok((await $('outputLevel').innerText())==='95%','Live playback volume display');
+   await page.waitForFunction(()=>{const a=window.__testCountdown;const i=a.indexOf('3');return i>=0&&a.slice(i).includes('2')&&a.slice(i).includes('1')&&a.slice(a.indexOf('1')+1).includes('')},{},{timeout:15000});
+   ok(await page.evaluate(()=>{const a=window.__testCountdown.slice(window.__testCountdown.indexOf('3'));const compact=a.filter((v,i)=>i===0||v!==a[i-1]);return compact.slice(0,4).join('|')==='3|2|1|'&&!a.includes('0')&&!a.some(v=>v.includes('Sing now'))}),'Exactly 3–2–1 then blank, no zero or start message');
    await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');

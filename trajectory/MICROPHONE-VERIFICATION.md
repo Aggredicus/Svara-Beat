@@ -7,7 +7,7 @@
 - Guide peak raised from .08 to .28 before master gain; output is bounded and
   gain transitions are smoothed. Mic is never routed to the speakers.
 - After permission, audio clock must actually progress, then count-in clicks
-  precede the target by two seconds. Interrupted output stops the session.
+  precede the target by three seconds (3–2–1, then blank). Interrupted output stops the session.
 - Mic constraints request mono, no speech AGC or noise suppression; diagnostics
   report actual browser settings where exposed. Low-level DSP gain is capped at
   12×; signals below RMS .0015 are withheld instead of amplifying silence.

@@ -241,14 +241,15 @@ import AudioBenchmark from './audio-benchmark.mjs';
 }
 
 // Audio startup, bounded analysis gain, adversarial train/holdout and Lab score bridge.
-import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS} from './audio-ux.mjs';
+import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS,countdownLabel} from './audio-ux.mjs';
 import {livePitch} from './live-pitch.mjs';
 import {vocalPlan} from './vocal-plan.mjs';
 import {experiment,experimentAudio,renderVoice,wav,RATE} from './adversarial.mjs';
 {
  const assert=(await import('node:assert/strict')).default;
  assert.equal(outputGain(0),0);assert.equal(outputGain(100),1);assert.equal(volume(999),100);assert.equal(volume('invalid'),80);
- assert.ok(outputGain(80)>outputGain(30));assert.equal(COUNT_IN_SECONDS,2);
+ assert.ok(outputGain(80)>outputGain(30));assert.equal(COUNT_IN_SECONDS,3);
+ assert.deepEqual([3.12,3,2.01,2,1.01,1,.001,0,-.25,NaN].map(countdownLabel),['','3','3','2','2','1','1','','',''],'Count in 3–2–1, blank at the downbeat');
  assert.equal(microphoneConstraints('browser').audio.echoCancellation,true);assert.equal(microphoneConstraints('raw').audio.echoCancellation,false);
  assert.equal(microphoneConstraints('raw').audio.autoGainControl,false);assert.match(signalLevel(.002),/very quiet/);
  const fake={state:'running',currentTime:0,resume:async()=>{}},clock=setInterval(()=>fake.currentTime+=.04,20);

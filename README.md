@@ -67,7 +67,7 @@ Studio now opens with Accurate tracking and the guide enabled. Use **Check mic &
 slider (0–100%, stored on this device) controls guide, count-in, drone, tala
 clicks and local source playback; it never monitors or amplifies the microphone.
 After microphone permission, Studio resumes and observes the AudioContext clock
-and schedules a two-second ungraded count-in. The microphone RMS indicator is
+and schedules a three-beat ungraded 3–2–1 count-in. The microphone RMS indicator is
 dBFS (not SPL); quiet input is normalized only for pitch DSP. If playback is
 still quiet, check OS media volume, try wired headphones and choose Raw; browser
 and Bluetooth communication routes can affect physical output. Changing volume
