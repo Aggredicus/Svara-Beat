@@ -49,8 +49,9 @@ try{
    await $('import').click();await page.waitForFunction(()=>document.querySelector('#titleText').textContent==='Symbolic import');
    const downloadPromise=page.waitForEvent('download');await $('export').click();let dl=await downloadPromise;ok(dl.suggestedFilename()==='trajectory.stf.json','STF export');
    await $('name').fill('Browser fixture');await $('rename').click();ok((await $('titleText').innerText())==='Browser fixture','Rename');
-   await $('libraryTab').click();await $('save').click();ok(await $('library').getByRole('button',{name:'Browser fixture'}).count()===1,'Local save');
+   await $('libraryTab').click();await $('save').click();ok(await $('library').getByRole('button',{name:'Browser fixture',exact:true}).count()===1,'Local save');
    ok((await $('librarySummary').innerText()).includes('37 of 37'),'Combined library count');
+   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal library overflow at '+name);
    await $('librarySource').selectOption('academy');await $('libraryLevel').selectOption('3');await $('librarySearch').fill('slow glide');
    ok(await $('library').getByRole('button',{name:'Slow ascending glide',exact:true}).count()===1,'Library combined text, source and level filter');
    await $('libraryLevel').selectOption('0');await $('librarySearch').fill('');await $('librarySource').selectOption('all');
@@ -73,7 +74,7 @@ try{
    ok((await $('librarySummary').innerText()).includes('0/10 session imports')&&(await $('library').innerText()).includes('No matching pieces'),'Clear session without clearing saved');
    await $('librarySource').selectOption('all');
    await $('practiceTab').click();await $('exercise').selectOption('meend');ok((await $('titleText').innerText()).includes('Meend'),'Load exercise');
-   await $('libraryTab').click();await $('library').getByRole('button',{name:'Browser fixture'}).click();ok((await $('titleText').innerText())==='Browser fixture','Reload saved trajectory');
+   await $('libraryTab').click();await $('library').getByRole('button',{name:'Browser fixture',exact:true}).click();ok((await $('titleText').innerText())==='Browser fixture','Reload saved trajectory');
    await $('researchTab').click();await $('inspect').click();ok((await $('analysisOut').innerText()).includes('Scale coverage'),'Analysis panel');
    ok((await $('ornamentSummary').innerText()).includes('analysis segments'),'Ornament geometry summary');
    await $('grammarDemo').click();ok((await $('grammarStatus').innerText()).includes('2 labels'),'Artificial grammar model loaded');
