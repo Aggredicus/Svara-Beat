@@ -201,3 +201,41 @@ import MusicLibrary from './library.mjs';
  bad(()=>MusicLibrary.serializeSaved([{...original,paths:[]}]));
  console.log('Music library regression checks:',checks);
 }
+
+import AudioBenchmark from './audio-benchmark.mjs';
+{
+ let checks=0;const ok=(v,m)=>{if(!v)throw Error(m);checks++};
+ const bad=fn=>{let caught=false;try{fn()}catch{caught=true}ok(caught,'reject malformed benchmark input')};
+ const refText='time,hz\n10,220\n10.025,0\n10.05,440\n10.075,220\n10.099,220\n10.1,440';
+ const ref=AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'unvoiced'});
+ ok(ref.observed===5&&ref.points.length===5,'Native F0 excludes end boundary and retains source samples');
+ const unknown=AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'unknown'});
+ ok(unknown.excludedUnknown===1&&unknown.points.length===4,'Unknown zero is not annotated silence');
+ const estimate={tonicHz:440,duration:.1,raw:[{t:0,p:-1200},{t:.025,p:null},{t:.05,p:-1200},{t:.075,p:-1100},{t:.1,p:-1200}]};
+ const m=AudioBenchmark.score(ref,estimate,.025);
+ ok(m.matched===4&&m.unmatched===1&&m.alignmentCoverage===.8,'Synthetic duplicate endpoint cannot inflate alignment');
+ ok(m.voicing.tp===3&&m.voicing.tn===1&&m.voicing.fp===0&&m.voicing.fn===0,'Voicing confusion');
+ ok(m.rawPitchAccuracy25Matched===1/3&&m.rawPitchAccuracy50Matched===1/3,'Absolute pitch and different tonics');
+ ok(m.rawChromaAccuracy50Matched===2/3&&m.overallAccuracy50Matched===.5,'Octave error separated from chroma');
+ ok(m.medianAbsoluteCents===100,'Median cents error');
+ const stf={format:'STF',version:'0.1',title:'Input fixture',tonicHz:220,duration:.2,paths:[[{t:0,p:0},{t:.2,p:0}]],raw:[{t:0,p:0,confidence:0},{t:.05,p:100,confidence:0},{t:.1,p:null,confidence:0},{t:.15,p:0,confidence:0},{t:.2,p:0,confidence:0}]};
+ const r2=AudioBenchmark.reference(JSON.stringify(stf),{kind:'stf',start:.05,duration:.1,sa:440,nulls:'unvoiced'});
+ ok(r2.points.length===2&&r2.points[0].t===0&&r2.tonicHz===220&&r2.points[1].p===null,'STF uses raw observation times, not target path or supplied tonic');
+ bad(()=>AudioBenchmark.reference(JSON.stringify({...stf,raw:undefined}),{kind:'stf',start:0,duration:.1,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(JSON.stringify(stf),{kind:'stf',start:.15,duration:.1,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(refText,{kind:'f0',start:0,duration:61,sa:220,nulls:'unvoiced'}));
+ bad(()=>AudioBenchmark.reference(refText,{kind:'f0',start:10,duration:.1,sa:220,nulls:'ambiguous'}));
+ const sr=AudioBenchmark.RATE,duration=2,samples=Float32Array.from({length:sr*duration},(_,i)=>i<sr*.5||i>=sr*1.5?0:.2*Math.sin(2*Math.PI*220*i/sr)+.06*Math.sin(4*Math.PI*220*i/sr));
+ // Omit transitions by design, so this measures steady synthetic pitch/silence, not onset precision.
+ const referenceRows=Array.from({length:80},(_,i)=>i*.025).filter(t=>t<.4||t>.6&&t<1.4||t>1.6).map(t=>[t+7,t>.6&&t<1.4?220:0].join(',')).join('\n');
+ const progress=[];const settings={audioStart:0,referenceStart:7,duration,sa:220,kind:'f0',nulls:'unvoiced'};
+ const report=AudioBenchmark.run(samples,sr,referenceRows,settings,p=>progress.push(p));
+ ok(report.results.length===2&&report.results.every(x=>x.detectorFrames===80),'Actual two-detector inference on identical PCM');
+ ok(report.results.every(x=>x.metrics.alignmentCoverage===1&&x.metrics.rawPitchAccuracy50Matched>.95&&x.metrics.voicing.f1>.95),'Steady harmonic/silence fixture');
+ ok(report.results.every(x=>x.metrics.medianAbsoluteCents<5),'Synthetic pitch median');
+ ok(progress.some(p=>p.mode==='fast'&&p.value===1)&&progress.some(p=>p.mode==='accurate'&&p.value===1),'Both detectors finish');
+ ok(report.referenceVerified===false&&report.publicReleaseApproved===false,'No implied validation or rights');
+ bad(()=>AudioBenchmark.run(samples,48000,referenceRows,settings));
+ bad(()=>AudioBenchmark.run(samples,sr,referenceRows,{...settings,duration:1}));
+ console.log('Paired audio benchmark regression:',JSON.stringify({checks,fixture:'synthetic harmonic tone and silence; transition frames deliberately omitted',results:report.results.map(x=>({mode:x.mode,coverage:x.metrics.alignmentCoverage,pitch50:x.metrics.rawPitchAccuracy50Matched,voicingF1:x.metrics.voicing.f1,medianCents:x.metrics.medianAbsoluteCents}))}));
+}
