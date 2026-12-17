@@ -241,8 +241,8 @@ import AudioBenchmark from './audio-benchmark.mjs';
 }
 
 // Audio startup, bounded analysis gain, adversarial train/holdout and Lab score bridge.
-import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS,countdownLabel} from './audio-ux.mjs';
-import {livePitch} from './live-pitch.mjs';
+import {outputGain,volume,microphoneConstraints,readyAudio,signalLevel,COUNT_IN_SECONDS,countdownLabel,countInPCM,COUNT_IN_PEAK,COUNT_IN_TONE_SECONDS,COUNT_IN_LEAD_SECONDS} from './audio-ux.mjs';
+import {livePitch,practicePitch} from './live-pitch.mjs';
 import {vocalPlan} from './vocal-plan.mjs';
 import {experiment,experimentAudio,renderVoice,wav,RATE} from './adversarial.mjs';
 {
@@ -258,6 +258,25 @@ import {experiment,experimentAudio,renderVoice,wav,RATE} from './adversarial.mjs
  await assert.rejects(()=>readyAudio({state:'suspended',currentTime:0,resume:()=>new Promise(()=>{})},()=>true,30),/did not resume/);
  const quiet=Float32Array.from({length:1200},(_,i)=>.004*Math.sin(2*Math.PI*220*i/16000));
  assert.equal(E.detect(quiet,16000).hz,0);assert.ok(Math.abs(livePitch(quiet,16000).hz-220)<2);
+ // Restore the former detector exactly (not the score target, no automatic gain).
+ for(const rate of [16000,44100,48000,96000])for(const amp of [.003,.01,.05,.2])for(const hz of [145,220,330]){
+  const frame=Float32Array.from({length:Math.round(rate*.075)},(_,i)=>amp*(Math.sin(2*Math.PI*hz*i/rate)+.42*Math.sin(4*Math.PI*hz*i/rate)));
+  assert.deepEqual(practicePitch(frame,rate,'accurate'),A.ensemble(frame,rate,'accurate'),'Default old Accurate parity');
+  assert.deepEqual(practicePitch(frame,rate,'fast'),A.ensemble(frame,rate,'fast'),'Default old Fast parity');
+ }
+ assert.equal(practicePitch(quiet,16000,'accurate').hz,0,'Low level leaked guide does not become a newly detected pitch');
+ assert.ok(Math.abs(practicePitch(quiet,16000,'quiet').hz-220)<2,'Optional quiet mode still works');
+ assert.ok(COUNT_IN_LEAD_SECONDS>=.3);
+ for(const rate of [8000,16000,44100,48000,96000]){
+  const tone=countInPCM(rate);assert.equal(tone.length,3*rate);
+  for(let i=0;i<3;i++){
+   const a=tone.subarray(i*rate,(i+1)*rate),end=Math.round(COUNT_IN_TONE_SECONDS*rate);
+   const rms=Math.sqrt(a.subarray(0,end).reduce((acc,x)=>acc+x*x,0)/end);
+   assert.ok(rms>.13&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=COUNT_IN_PEAK+1e-7),'Three audible, bounded rendered tones');
+   assert.ok(a.subarray(end).every(x=>x===0),'Each tone has a quiet gap; no zero beat');
+  }
+ }
+
  assert.ok(livePitch(quiet,16000).rms<.004);assert.equal(livePitch(new Float32Array(1200),16000).hz,0);
  const doc=E.exercise('meend'),plan=vocalPlan(doc);
  assert.deepEqual(plan.path,doc.paths[0].map(({t,p})=>({t,p})));

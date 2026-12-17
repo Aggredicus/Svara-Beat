@@ -25,7 +25,9 @@ try{
  for(const [name,viewport] of Object.entries({desktop:{width:1280,height:800},phonePortrait:{width:412,height:915},phoneLandscape:{width:915,height:412}})){
   const ctx=await browser.newContext({viewport,permissions:['microphone'],acceptDownloads:true});
   const page=await ctx.newPage(),errors=[],failures=[],outbound=[];
-  await page.addInitScript(()=>{const m=navigator.mediaDevices;if(m){const original=m.getUserMedia.bind(m);window.__testTracks=[];window.__testAudio=[];window.__testMicReady=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(at){window.__testAudio.push({at,now:this.context.currentTime,wall:performance.now()});return start.call(this,at)};m.getUserMedia=async(...args)=>{const s=await original(...args);await new Promise(r=>setTimeout(r,500));window.__testMicReady=performance.now();window.__testTracks.push(...s.getTracks());return s}}});
+  await page.addInitScript(()=>{const m=navigator.mediaDevices;if(m){const original=m.getUserMedia.bind(m);window.__testTracks=[];window.__testAudio=[];window.__testMicReady=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(at){window.__testAudio.push({kind:'oscillator',at,now:this.context.currentTime,wall:performance.now()});return start.call(this,at)};
+  const bufferStart=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(at,...args){const b=this.buffer;let toneRms=[],gaps=[];if(b&&Math.abs(b.duration-3)<.001){const data=b.getChannelData(0),rate=b.sampleRate;for(let beat=0;beat<3;beat++){const a=data.subarray(beat*rate,(beat+1)*rate),end=Math.round(.28*rate);toneRms.push(Math.sqrt(a.subarray(0,end).reduce((sum,x)=>sum+x*x,0)/end));gaps.push(a.subarray(end).every(x=>x===0))}}window.__testAudio.push({kind:'buffer',duration:b?.duration,at,now:this.context.currentTime,wall:performance.now(),toneRms,gaps});return bufferStart.call(this,at,...args)};
+  m.getUserMedia=async(...args)=>{const s=await original(...args);await new Promise(r=>setTimeout(r,500));window.__testMicReady=performance.now();window.__testTracks.push(...s.getTracks());return s}}});
   page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith(base))outbound.push(req.url())});
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',req=>{if(req.url().startsWith(base)&&!req.url().includes('csp-probe=1'))failures.push(req.url()+': '+req.failure()?.errorText)});
   page.on('response',res=>{if(res.url().startsWith(base)&&res.status()>=400)failures.push(res.url()+': '+res.status())});
@@ -161,6 +163,8 @@ try{
    await $('practiceTab').click();
    ok(await $('tracking').inputValue()==='accurate','Accurate tracking on a fresh session');
    ok(await $('guide').isChecked(),'Guide enabled on fresh session');
+   ok(await $('guideVolume').inputValue()==='55','Separate conservative guide level default');
+   ok(await $('tracking').locator('option[value=quiet]').count()===1,'Quiet boost separately opt-in');
    if(name==='desktop'){
     await $('audioCheck').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Audio check —'),{},{timeout:15000});
     ok(await $('outputVolume').isEnabled(),'Output volume accessible during microphone route check');
@@ -169,12 +173,17 @@ try{
    await page.evaluate(()=>{const status=document.querySelector('#status');window.__testCountdown=[];new MutationObserver(()=>window.__testCountdown.push(status.textContent)).observe(status,{childList:true,subtree:true,characterData:true})});
    await $('sing').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent==='3',{},{timeout:15000});
-   ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady).map(x=>x.at).sort((x,y)=>x-y);return a.length>=4&&a.some(t=>[1,2,3].every(n=>a.some(u=>Math.abs(u-(t+n))<.01)))}),'Three count-in clicks and guide scheduled one second apart after delayed microphone acquisition');
+   ok(await $('scaleCountdown').isVisible()&&(await $('scaleCountdown').innerText())==='3','Large count visible directly over scale');
+   ok(await page.evaluate(()=>{const a=document.getElementById('chart').getBoundingClientRect(),b=document.getElementById('scaleCountdown').getBoundingClientRect();return Math.abs(a.x-b.x)<2&&Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2}),'Overlay covers scale view');
+   ok(await page.evaluate(()=>{const a=window.__testAudio.filter(x=>x.wall>=window.__testMicReady),b=a.find(q=>q.kind==='buffer'&&q.duration===3);return b&&b.at-b.now>=.25&&b.toneRms.length===3&&b.toneRms.every(x=>x>.13)&&b.gaps.every(Boolean)&&a.some(q=>q.kind==='oscillator'&&Math.abs(q.at-b.at-3)<.001)}),'One pre-rendered count-in buffer with three substantial tones, quiet gaps, and exact guide downbeat');
    ok(await $('outputVolume').isEnabled(),'Volume remains adjustable during singing');
    await $('outputVolume').fill('95');ok((await $('outputLevel').innerText())==='95%','Live playback volume display');
+   await $('guideVolume').fill('45');ok((await $('guideLevel').innerText())==='45%','Guide mix independently adjustable while singing');
    await page.waitForFunction(()=>{const a=window.__testCountdown;const i=a.indexOf('3');return i>=0&&a.slice(i).includes('2')&&a.slice(i).includes('1')&&a.slice(a.indexOf('1')+1).includes('')},{},{timeout:15000});
+   ok(await $('scaleCountdown').isHidden()&&(await $('scaleCountdown').textContent())==='','Scale overlay fully disappears at song start');
    ok(await page.evaluate(()=>{const a=window.__testCountdown.slice(window.__testCountdown.indexOf('3'));const compact=a.filter((v,i)=>i===0||v!==a[i-1]);return compact.slice(0,4).join('|')==='3|2|1|'&&!a.includes('0')&&!a.some(v=>v.includes('Sing now'))}),'Exactly 3–2–1 then blank, no zero or start message');
-   await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Hz'),{},{timeout:15000});
+   await page.waitForFunction(()=>{const m=document.querySelector('#detail').textContent.match(/([0-9.]+) Hz/);return m&&Math.abs(Number(m[1])-220)<5},{},{timeout:15000});
+   ok(true,'Live microphone accurately recognizes the known 220 Hz signal');
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Practice result'),{},{timeout:15000});
    ok((await $('pitch').innerText())!=='—','Microphone fixture scored');
    await $('researchTab').click();await $('performanceGeometry').click();

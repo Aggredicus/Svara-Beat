@@ -13,3 +13,11 @@ export function livePitch(samples,rate,mode='accurate',normalize=true){
  const z=A.ensemble(boost===1?samples:Float32Array.from(samples,x=>x*boost),rate,mode);
  return {...z,rms};
 }
+
+// The previous Accurate ensemble is intentionally unchanged for practice.
+// Quiet-voice boost remains opt-in because it can amplify speaker leakage.
+// The benchmark function above is preserved for comparing policies.
+export function practicePitch(samples,rate,mode='accurate'){
+ if(mode==='quiet')return livePitch(samples,rate,'accurate',true);
+ return A.ensemble(samples,rate,mode==='fast'?'fast':'accurate');
+}
