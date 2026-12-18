@@ -8,9 +8,10 @@ import E from './engine.mjs';
 export const pieces = [geetam[0], concert[0], geetam[1], concert[1], geetam[2], concert[2], geetam[3]];
 const scale = 'SrRgGmMPdDnN';
 const names = ['Sa', 'Ri₁', 'Ri₂', 'Ga₂', 'Ga₃', 'Ma₁', 'Ma₂', 'Pa', 'Dha₁', 'Dha₂', 'Ni₂', 'Ni₃'];
-export function syllable(p) {
+export function syllable(p, spelling = {}) {
   const n = Math.round(p / 100);
-  return names[((n % 12) + 12) % 12] + (n >= 12 ? '′' : n < 0 ? '̣' : '');
+  const degree = ((n % 12) + 12) % 12;
+  return (spelling[scale[degree]] || names[degree]) + (n >= 12 ? '′' : n < 0 ? '̣' : '');
 }
 export function arrange(piece, sa = 220, phrase = -1) {
   if (!Number.isInteger(phrase) || phrase < -1 || phrase >= piece.phrases.length)
@@ -32,7 +33,7 @@ export function arrange(piece, sa = 220, phrase = -1) {
       }
       if (!/^[SrRgGmMPdDnN][',]?$/.test(symbol)) throw Error('Invalid svara');
       const p = scale.indexOf(symbol[0]) * 100 + (symbol[1] === "'" ? 1200 : symbol[1] === ',' ? -1200 : 0);
-      annotations.push({ start, end, kind: 'svara', label: syllable(p), phrase: i, p });
+      annotations.push({ start, end, kind: 'svara', label: syllable(p, piece.spelling), phrase: i, p });
     }
   });
   // Raised cosine joins model a short portamento. Never interpolate repeated attacks away.
@@ -78,7 +79,10 @@ export function attackLevel(doc, t, i) {
   return Math.max(0, Math.min(1, elapsed / 0.024, remaining / 0.04)) * (0.8 + 0.2 * Math.exp(-elapsed * 8));
 }
 export function beatGrid(piece, duration) {
-  const accents = piece.beats === 6 ? [0, 2] : [0, 3, 5];
+  const groups = piece.groups ?? (piece.beats === 6 ? [2, 4] : [3, 2, 2]);
+  if (!groups.every(n=>Number.isInteger(n)&&n>0) || groups.reduce((a,b)=>a+b,0)!==piece.beats)
+    throw Error('Tala groups must fill a cycle');
+  const accents = groups.map((_, i) => groups.slice(0, i).reduce((a,b)=>a+b,0));
   return Array.from({ length: Math.round((duration * piece.bpm) / 60) }, (_, i) => ({
     t: (i * 60) / piece.bpm,
     accent: accents.includes(i % piece.beats),
