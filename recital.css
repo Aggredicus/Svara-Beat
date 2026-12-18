@@ -1216,3 +1216,60 @@ dialog form {
     line-height: 1.1;
   }
 }
+
+/* Keep every phrase at least a finger's width. During a run the strip is
+   read-only and returns to proportional widths for a whole-piece overview. */
+#timeline {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #85778e transparent;
+}
+#timeline button {
+  min-width: 38px;
+  min-height: 34px;
+  border-radius: 6px;
+  touch-action: manipulation;
+}
+#timeline button::before { inset: calc(50% - 3px) 0; }
+#timeline button:focus-visible { outline-offset: -3px; }
+.playing #timeline button { min-width: 0; opacity: 1; }
+#shelf { scroll-margin-top: 8px; }
+#filter { width: 100%; font-size: 16px; margin: 0 0 10px; background: #191521; }
+#noMatches { font-size: 14px; color: var(--muted); padding: 12px; }
+#setlist { max-height: min(57dvh, 570px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #675579 transparent; }
+#setlist button { min-width: 0; overflow-wrap: anywhere; }
+#setlist button > span { min-width: 0; }
+#setlist button > small { flex: none; }
+#song { overflow-wrap: anywhere; }
+#song.long-title { font-size: clamp(24px, 3vw, 42px); max-width: 21ch; }
+#deviceReport { overflow-wrap: anywhere; color: var(--muted); }
+#deviceReport button { margin: 6px 5px 6px 0; }
+#deviceReport pre { white-space: pre-wrap; font-size: 13px; }
+#settings, #result { overscroll-behavior: contain; }
+@media(max-width: 900px) {
+  #setlist { max-height: none; overflow-y: visible; }
+  #song.long-title { font-size: clamp(21px,5.6vw,34px); margin-block: 5px; }
+}
+@media(max-width: 550px) and (orientation:portrait) {
+  .trackHead { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 4px; padding-block: 4px; }
+  .scope select { max-width: 100%; font-size: 15px; }
+  .trackHead .round { width: 40px; min-height: 40px; }
+  .modes { display:flex; width:100%; grid-column: 1/-1; padding:2px; }
+  .modes button { flex:1; min-height:36px; white-space:nowrap; }
+  .playing .modes { display: none; }
+  .playing .trackHead { min-height: 42px; }
+  #roll { height:clamp(133px,calc(87dvh - 538px),300px); }
+  .playing #roll { height:clamp(144px,calc(100dvh - 472px),336px); }
+  #words:has(span:nth-child(13)):not(:has(span:nth-child(14))) {font-size:3.25vw}
+  #words:has(span:nth-child(16)) {grid-template-columns:repeat(8,1fr)}
+  #words:has(span:nth-child(15)):not(:has(span:nth-child(16))) {grid-template-columns:repeat(5,1fr)}
+}
+@media(max-height:550px) and (orientation:landscape) {
+  .clock { bottom: 40px; }
+  #timeline { scrollbar-width: none; }
+  #timeline button { min-height: 28px; }
+  #song.long-title { font-size: 19px; max-width: 32ch; line-height:1; }
+  .modes button { padding-inline:6px; }
+}
