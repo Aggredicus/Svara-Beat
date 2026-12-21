@@ -1,3 +1,4 @@
+import { drawToneCue, toneCue } from './tone-cue.mjs';
 import E from './engine.mjs';
 import { syllable } from './recital.mjs';
 const $ = (id) => document.getElementById(id);
@@ -8,6 +9,7 @@ export function clock(s) {
   return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 }
 
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 let cueKey = '',
   activeSlot = -1;
 function cues(doc, piece, i, slot, blind) {
@@ -49,16 +51,18 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
   const t = Math.min(time ?? 0, doc.duration - 0.00001);
   const beat = 60 / piece.bpm,
     notes = doc.annotations;
-  const current = notes.find((a) => a.end > t) ?? notes.at(-1),
+  const cue = toneCue(notes, t, speed, reduced.matches);
+  const current = cue.current,
     phrase = current.phrase;
   const first = notes.find((a) => a.phrase === phrase);
   const slot = Math.floor((t - first.start) / beat + 1e-8);
   cues(doc, piece, phrase, slot, blind);
   const inset = w < 520 ? 39 : 54,
     width = w - inset,
-    pad = 16;
+    pad = 16, compact = w < 520 || h < 175,
+    top = compact ? 44 : 49;
   const dx = width / (w < 520 ? piece.beats + 1.3 : piece.beats * 2 + 1.3);
-  const x0 = inset + Math.min(dx * 2.55, Math.max(dx * 0.48, (t / beat) * dx + dx * 0.48));
+  const x0 = inset + Math.min(width * .4, Math.max(34, Math.min(dx * 2.55, (t / beat + .48) * dx)));
   const X = (q) => x0 + ((q - t) / beat) * dx;
   const pitches = [...new Set(notes.map((a) => a.p))].sort((a, b) => a - b);
   let low = pitches[0],
@@ -67,7 +71,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     low -= 200;
     high += 200;
   }
-  const Y = (p) => h - pad - ((p - low) / (high - low)) * (h - pad * 2);
+  const Y = (p) => h - pad - ((p - low) / (high - low)) * (h - pad - top);
   const dot = (x, y, r, color) => {
     g.fillStyle = color;
     g.beginPath();
@@ -93,7 +97,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     stroke(p % 1200 ? '#ffffff10' : '#ffd19b30', 1);
     if (y - prev < 12) continue;
     g.fillStyle = p === current.p && !blind ? gold : '#aea3b7';
-    g.fillText(syllable(p), inset * 0.45, y);
+    g.fillText(syllable(p, piece.spelling), inset * 0.45, y);
     prev = y;
   }
   g.save();
@@ -175,6 +179,11 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     }
   }
   g.restore();
+  if (!blind && !check) {
+    drawToneCue(g, cue, x0, Y(E.at(doc.paths[0], t)), compact);
+    const upcoming = cue.next ? ' · Next ' + cue.next.label : '';
+    write($('toneText'), 'Sing ' + current.label + upcoming);
+  } else write($('toneText'), '');
   write($('elapsed'), clock(t / speed));
   write($('length'), clock(doc.duration / speed));
   if (!check && !singing)
@@ -186,7 +195,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     const q = frames.findLast((f) => f.t <= t + 0.025);
     if (q?.p != null) {
       const delta = Math.round(q.p - E.at(doc.paths[0], q.t));
-      write($('feedback'), syllable(q.p) + ' · ' + (delta > 0 ? '+' : '') + delta + '¢');
+      write($('feedback'), syllable(q.p, piece.spelling) + ' · ' + (delta > 0 ? '+' : '') + delta + '¢');
     } else write($('feedback'), 'Listening…');
   } else if (blind) write($('feedback'), 'Phrase ' + (phrase + 1) + ' · Recall');
   const index = phrase - doc.annotations[0].phrase;

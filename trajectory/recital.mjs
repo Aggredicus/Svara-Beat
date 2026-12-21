@@ -61,10 +61,10 @@ export function arrange(piece, sa = 220, phrase = -1) {
       tala: piece.tala,
       beats: piece.beats,
       profile: piece.raga,
-      tradition: 'Carnatic',
+      tradition: piece.tradition ?? 'Carnatic',
     },
     provenance: {
-      kind: 'traditional-arrangement',
+      kind: piece.thaat ? 'raga-study' : 'traditional-arrangement',
       composer: piece.composer,
       source: 'Svara Beat · ' + piece.id + ' · recital v1',
       review: 'Simplified teaching rendition, pending musician review',

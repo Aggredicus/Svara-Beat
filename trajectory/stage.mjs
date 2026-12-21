@@ -1,4 +1,6 @@
-import { pieces, arrange, streaks } from './recital.mjs';
+import { ragas } from './ragas.mjs';
+import { initCatalog } from './catalog-ui.mjs';
+import { pieces as songs, arrange, streaks } from './recital.mjs';
 import { clock, roll } from './roll.mjs';
 import { paint } from './landscape.mjs';
 const $ = (id) => document.getElementById(id);
@@ -30,10 +32,13 @@ function grade(piece, mode) {
   return val > 0 && val <= 100 ? val : 0;
 }
 export function initStage(api) {
-  let index = Math.max(
-      0,
-      pieces.findIndex((p) => p.id === read('piece')),
-    ),
+  const requested = location.hash.match(/^#ragas(?:\/([a-z-]+))?$/i);
+  const catalog = initCatalog();
+  const choice = $('ragaChoice');
+  choice.replaceChildren(...ragas.map((p,i) => new Option(p.title + ' · ' + p.thaat + ' thaat', i)));
+  choice.onchange = () => select(Number(choice.value), -1);
+  let pieces = requested || (!location.hash && read('section')==='ragas') ? ragas : songs,
+    index = 0,
     phrase = -1,
     active = false,
     busy = false;
@@ -68,23 +73,37 @@ export function initStage(api) {
   observer.observe($('art'));
   observer.observe($('roll'));
   const records = [];
-  pieces.forEach((p, i) => {
-    const btn = make('button'),
-      art = make('canvas'),
-      text = make('span'),
-      badge = make('small');
-    art.setAttribute('aria-hidden', 'true');
-    art.dataset.index = i;
-    observer.observe(art);
-    text.append(make('strong', p.title), make('small', p.raga + '  ·  ' + clock(arrange(p).duration)));
-    btn.append(art, text, badge);
-    btn.onclick = () => {
-      select(i, -1);
-      window.scrollTo(0, 0);
-    };
-    records.push({ btn, badge });
-    $('setlist').append(btn);
-  });
+  function populate(requestedId) {
+    const training = pieces === ragas;
+    const saved = requestedId || read(training ? 'raag' : 'piece');
+    index = Math.max(0, pieces.findIndex(p => p.id === saved));
+    records.forEach(({btn})=>observer.unobserve(btn.firstChild));
+    records.length = 0;
+    $('setlist').replaceChildren();
+    choice.hidden = !training;
+    $('shelfTitle').textContent = training ? 'Rāgas' : 'Setlist';
+    $('browse').lastChild.textContent = training ? 'Rāgas' : 'Setlist';
+    $('recital').classList.toggle('training', training);
+    pieces.forEach((p, i) => {
+      const btn = make('button'),
+        art = make('canvas'),
+        text = make('span'),
+        badge = make('small');
+      art.setAttribute('aria-hidden', 'true');
+      art.dataset.index = i;
+      observer.observe(art);
+      text.append(make('strong', p.title), make('small', (p.thaat ? p.thaat + ' thaat' : p.raga) + '  ·  ' + clock(arrange(p).duration)));
+      btn.append(art, text, badge);
+      btn.onclick = () => {
+        select(i, -1);
+        window.scrollTo(0, 0);
+      };
+      records.push({ btn, badge });
+      $('setlist').append(btn);
+    });
+    catalog(pieces);
+  }
+  populate(requested?.[1] ? 'raag-' + requested[1].toLowerCase() : null);
   function updateShelf() {
     let count = 0;
     records.forEach(({ btn, badge }, i) => {
@@ -105,15 +124,17 @@ export function initStage(api) {
     index = i;
     piece = pieces[i];
     phrase = part;
-    store('piece', piece.id);
+    store(piece.thaat ? 'raag' : 'piece', piece.id);
+    store('section', piece.thaat ? 'ragas' : 'songs');
+    if(piece.thaat) choice.value = i;
     doc = arrange(piece, api.sa(), part);
     api.set(doc);
     $('diagnostics').textContent = '';
     $('song').textContent = piece.title;
-    $('edition').textContent = 'Gītam  ' + pad(i + 1) + '   /   ' + pad(pieces.length);
+    $('edition').textContent = (piece.thaat ? 'Rāga  ' : 'Gītam  ') + pad(i + 1) + '   /   ' + pad(pieces.length);
 
     $('part').replaceChildren(
-      new Option('Full piece', '-1'),
+      new Option(piece.thaat ? 'Full study' : 'Full piece', '-1'),
       ...piece.phrases.map((p, k) => new Option(pad(k + 1) + ' · ' + p.name, k)),
     );
     $('part').value = part;
@@ -152,17 +173,28 @@ export function initStage(api) {
   }
   function setTempo() {
     $('tags').textContent = [
-      piece.raga,
+      piece.thaat ? piece.thaat + ' thaat' : piece.raga,
       piece.tala,
       +(piece.bpm * Number($('rate').value)).toFixed(2) + ' BPM',
     ].join('   ·   ');
   }
-  function open() {
-    if (active || !api.idle()) return;
+  function open(section = pieces) {
+    if (busy || !api.idle()) return;
+    const changed = section !== pieces;
+    if (changed) {
+      pieces = section;
+      phrase = -1;
+      populate();
+    }
+    $('recitalTab').setAttribute('aria-pressed', String(pieces===songs));
+    $('ragaTab').setAttribute('aria-pressed', String(pieces===ragas));
+    if (active) {
+      if (changed) select(index, phrase);
+      return;
+    }
     studio = api.swap();
     active = true;
     document.body.classList.add('recital');
-    $('recitalTab').setAttribute('aria-pressed', 'true');
     $('learnTab').setAttribute('aria-pressed', 'false');
     $('studioTab').setAttribute('aria-pressed', 'false');
     const tonic = Number(read('tonic')),
@@ -184,6 +216,7 @@ export function initStage(api) {
       api.restore(studio);
     }
     $('recitalTab').setAttribute('aria-pressed', 'false');
+    $('ragaTab').setAttribute('aria-pressed','false');
     highlight(tab);
     api.tab(tab);
   }
@@ -193,7 +226,7 @@ export function initStage(api) {
   }
   function lock(on) {
     busy = on;
-    $('recitalTab').disabled = on;
+    $('ragaTab').disabled = choice.disabled = $('recitalTab').disabled = on;
     if (!active) return;
     for (const id of ['studioTab', 'learnTab', 'part', 'rate', 'follow', 'recall', 'resetRecital', 'browse'])
       $(id).disabled = on;
@@ -301,13 +334,14 @@ export function initStage(api) {
         ? 'Sing again to reinforce the melody.'
         : 'Try singing the same music from memory.';
     $('advance').textContent =
-      phrase < 0 ? 'Next piece' : phrase === piece.phrases.length - 1 ? 'Full piece' : 'Next phrase';
+      phrase < 0 ? (piece.thaat ? 'Next rāga' : 'Next piece') : phrase === piece.phrases.length - 1 ? (piece.thaat ? 'Full study' : 'Full piece') : 'Next phrase';
     $('settings').close();
     $('how').close();
     $('result').showModal();
     $('message').textContent = letter(total) + ' · ' + Math.round(total) + '% · ' + suffix;
   }
-  $('recitalTab').onclick = open;
+  $('recitalTab').onclick = () => open(songs);
+  $('ragaTab').onclick = () => open(ragas);
   $('studioTab').onclick = () => tools('practice');
   $('learnTab').onclick = () => tools('academy');
   $('tips').onclick = () => $('how').showModal();
@@ -352,7 +386,7 @@ export function initStage(api) {
     else select(index, phrase === piece.phrases.length - 1 ? -1 : phrase + 1);
   };
   $('resetRecital').onclick = () => {
-    if (!confirm('Clear guided and memory best scores for all seven pieces on this device?')) return;
+    if (!confirm('Clear guided and memory best scores for all ' + pieces.length + (piece.thaat ? ' rāgas' : ' pieces') + ' on this device?')) return;
     try {
       for (const p of pieces)
         for (const mode of ['guided', 'memory']) localStorage.removeItem(key + p.id + mode);

@@ -2,6 +2,16 @@
 
 **[Play Svara Beat on GitHub Pages](https://aggredicus.github.io/Svara-Beat/studio.html)** · [Classic game](https://aggredicus.github.io/Svara-Beat/) · [Classic standalone HTML](https://github.com/Aggredicus/Svara-Beat/raw/refs/heads/main/index.html)
 
+## [Train with rāgas](https://aggredicus.github.io/Svara-Beat/studio.html#ragas)
+
+Open **Rāgas** and tap the title to switch studies. The list also searches by thaat and common alternative spellings. Choose **Opening** for a short phrase, **Rise** or **Return** for directional practice, or **Full study** for all three. Loop with **Listen** at 0.5×, 0.75× or 1×. Then choose **Sing**. **Perform** returns to the seven gītams.
+
+The gold label above the moving target shows what to sing. The next syllable slides into place at the new attack, even when the name repeats. A dash sustains the previous note. Re♭, Ga♭, Dha♭ and Ni♭ are komal, Ma♯ is tivra. A dot below marks the lower octave and a prime the upper octave. Reduced motion disables sliding. From memory hides both cues while singing. Guided and memory bests are stored separately per study.
+
+The first ten openings follow a supplied ten-thaat teaching mnemonic (Yaman, Bilawal, Khamaj, Bhairav, Purvi, Marwa, Kaafi, Asavari, Bhairavi and Todi). Added studies include Bhupali, Durga, Malkauns and Bhimpalasi. Each line has eight pulses at 84 BPM before speed adjustment. Rhythm, register where ambiguous, holds and connecting slides are practice choices. The guides use synthesized equal-tempered pitch centers. They illustrate selected phrases and cannot teach every aspect of a rāga's intonation, ornamentation or melodic grammar. See [parent scales and melodic movement](https://raag-hindustani.com/Scales3.html). No source video, audio or performer likeness is included. Musical and rights review remain pending.
+
+Run `node trajectory/ragas-test.mjs` for the focused arrangement, timing and cue tests. Browser checks in `trajectory/browser-smoke.mjs` exercise playback, recall, search and navigation in three layouts.
+
 ## Sing a gītam from memory
 
 Perform opens on **Sri Gananatha**. Choose a comfortable Sa in the sound settings. Tap **Listen**, then **Sing** with headphones. The gold line carries the melody. The lavender dot follows your voice. Sing a little higher when your pitch reads negative cents.

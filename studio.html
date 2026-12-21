@@ -14,13 +14,13 @@
 </svg>
 <header class="mast">
 <div class="wordmark"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M22 36Q4 36 2 18Q17 18 22 36Q27 18 42 18Q40 36 22 36ZM22 36Q9 19 22 3Q35 19 22 36ZM10 15L9 10L15 13M34 15L35 10L29 13M12 39Q22 36 32 39"/><path d="M22 26V14m-4 8v-5m8 5v-5"/></g></svg>Svara <em>Beat</em></div>
-<nav aria-label="Game and tools"><button id="recitalTab" aria-pressed="true">Perform</button><button id="studioTab">Studio</button><button id="learnTab">Academy</button><a href="./index.html">Classic</a></nav>
+<nav aria-label="Game and tools"><button id="recitalTab" aria-pressed="true">Perform</button><button id="ragaTab" aria-pressed="false">Rāgas</button><button id="studioTab">Studio</button><button id="learnTab">Academy</button><a href="./index.html">Classic</a></nav>
 <button class="round" id="tips" aria-label="How to play">?</button></header>
 <main>
 <section id="recital" aria-label="Sargam performances">
 <div class="player">
 <div class="cover"><canvas id="art" aria-hidden="true"></canvas>
-<div class="byline"><div id="edition"></div><h1 id="song"></h1><div id="tags"></div></div>
+<div class="byline"><div id="edition"></div><div class="songChoice"><h1 id="song"></h1><select id="ragaChoice" hidden aria-label="Choose a rāga"></select></div><div id="tags"></div></div>
 <button class="compact" id="browse"><svg><use href="#listIcon"/></svg>Setlist</button>
 </div>
 <div class="instrument">
@@ -29,7 +29,7 @@
 <button id="prev" class="round" aria-label="Previous phrase"><svg><use href="#backIcon"/></svg></button>
 <button id="next" class="round" aria-label="Next phrase"><svg><use href="#nextIcon"/></svg></button>
 <div class="modes" role="group" aria-label="Singing cues"><button id="follow" aria-pressed="true">Guided</button><button id="recall" aria-pressed="false">From memory</button></div></div>
-<div class="board"><canvas id="roll" role="img" aria-label="Scrolling target melody and live pitch"></canvas><div id="entryCount" hidden></div></div>
+<div class="board"><span id="toneText"></span><canvas aria-describedby="toneText" id="roll" role="img" aria-label="Scrolling target melody and live pitch"></canvas><div id="entryCount" hidden></div></div>
 <div id="words" aria-label="Sargam phrase"></div>
 <div class="clock"><span id="elapsed"></span><div id="timeline"></div><span id="length"></span></div>
 <div class="readouts"><span class="gold">Melody</span><span class="lilac">Your voice</span><span id="feedback"></span><strong id="streak"></strong></div>
@@ -44,7 +44,7 @@
 </div>
 <p id="message" role="status"></p>
 </div>
-<aside id="shelf"><div class="shelfHead"><h2>Setlist</h2><span id="complete"></span></div><input id="filter" type="search" placeholder="Find a piece, raga or tala" aria-label="Search setlist"><p id="noMatches" hidden role="status">No matches. Try a different spelling.</p><div id="setlist"></div>
+<aside id="shelf"><div class="shelfHead"><h2 id="shelfTitle">Setlist</h2><span id="complete"></span></div><input id="filter" type="search" placeholder="Find a piece, raga or tala" aria-label="Search setlist"><p id="noMatches" hidden role="status">No matches. Try a different spelling.</p><div id="setlist"></div>
 <div class="shelfFoot"><span id="record"></span><button id="resetRecital">Clear scores</button></div></aside>
 </section>
 <dialog id="settings" aria-labelledby="settingsHeading"><form method="dialog"><h2 id="settingsHeading">Pitch &amp; sound</h2><button class="round" aria-label="Close settings">×</button></form>
@@ -53,7 +53,8 @@
 <p>Pick a gītam from the setlist. Listen to the synthesized melody, then sing the syllables as each gold dot reaches the playhead. Follow the lavender trace of your voice. Positive cents mean sharp, negative mean flat.</p>
 <p>Choose a phrase and loop Listen. Sing every repeated syllable again and hold through a dash. A prime marks the upper octave, a dot below marks the lower octave and a small number identifies the svara variant.</p>
 <p>Choose <b>From memory</b> to hide the melody and silence its guide when you sing. Listen still gives you the full tune. Score 80% or more on the full piece from memory to mark it memorized. An M on the setlist indicates a memory score.</p>
-<p>These are simplified traditional Carnatic arrangements, pending musical and rights review. Pitch, timing of pitch changes and intonation across intervals and glides are scored locally. Pronunciation is ungraded. Your audio stays on this device.</p></dialog>
+<p>The gold syllable follows the melody marker. The smaller cue slides in on the next attack. A dash holds the current syllable. In Rāgas, tap the title to switch studies. A flat (♭) means komal and a sharp (♯) means tivra. The dots below and primes above mark lower and upper octaves.</p>
+<p>Rāga studies use simplified Hindustani phrases over eight pulses. They illustrate selected movements, not the full grammar or tuning of a rāga. The gītams are simplified traditional Carnatic arrangements, pending musical and rights review. Pitch, timing of pitch changes and intonation across intervals and glides are scored locally. Pronunciation is ungraded. Your audio stays on this device.</p></dialog>
 <dialog id="result"><form method="dialog"><h2 id="resultTitle">Performance</h2><button class="round" aria-label="Close result">×</button></form><div id="summary"></div><p id="recommend"></p>
 <div class="row"><button id="reviewPhrase">Practice missed phrase</button><button id="trace">Replay trace</button><button id="again">Sing again</button><button class="primary" id="advance">Next piece</button></div></dialog>
 <div id="workspace">
@@ -83,4 +84,4 @@
 <p class="muted">Audio up to 50 MB / 5 minutes, reference up to 10 MB, benchmark excerpt 0.1–60 seconds. STF offsets are relative to the STF file, not its original source recording. Use the current confirmed Sa; pitch metrics compare absolute frequency. Only select annotated unvoiced if the reference explicitly defines zero/null as unvoiced.</p>
 <label><input id="benchConsent" type="checkbox"> I am authorized to process these files privately.</label><div class="row"><button id="benchRun">Run paired benchmark</button><button id="benchStress">Stress test imported vocal WAV</button><button id="benchCancel" disabled>Cancel</button><button id="benchClear">Clear</button><button id="benchExport" disabled>Export metrics JSON</button></div>
 <progress id="benchProgress" max="1" value="0" hidden style="width:100%"></progress><pre id="benchResult" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto" role="status">No paired audio benchmark run.</pre><p class="muted">For the Svara Lab loop: use its vocal WAV and commanded F0 CSV (choose annotated unvoiced and match the interval). The imported stress test perturbs the first three seconds. Commanded F0 is not measured acoustic ground truth. Exports contain metrics, offsets and input SHA-256 fingerprints, not audio, frame sequences or filenames. Reference quality and alignment remain unverified.</p><h2>Held-out corpus evaluation</h2><p class="muted">Compare phrase models and supplied F0 estimates on a private corpus with separate singer, composition and recording IDs for training and testing. No audio inference or dataset download occurs here. Use pseudonymous IDs and only data you are authorized to process.</p><div class="row"><button id="corpusTemplate">Download synthetic example</button><button id="corpusDemo">Run synthetic example</button><label>Corpus JSON <input id="corpusFile" type="file" accept=".json"></label><button id="corpusEvaluate">Evaluate private corpus</button><button id="corpusClear">Clear evaluation</button><button id="corpusExport" disabled>Export benchmark report</button></div><pre id="corpusResult" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto" role="status">No corpus evaluated.</pre><h2>Rights review</h2><p class="muted">Check a manifest before proposing public distribution. A passed structure check is not proof of legal clearance.</p><div class="row"><label>Manifest <input id="manifest" type="file" accept=".json"></label><button id="checkRights">Check rights fields</button></div><pre id="rightsOut" style="white-space:pre-wrap"></pre></section></div>
-</div></main><script type="module" src="./studio.mjs"></script><script type="module" src="./trajectory/catalog-ui.mjs"></script></body></html>
+</div></main><script type="module" src="./studio.mjs"></script></body></html>

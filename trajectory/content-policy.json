@@ -5,6 +5,14 @@
   "codeLicenseFile": "LICENSE",
   "entries": [
     {
+      "id": "raga-studies",
+      "path": "trajectory/ragas.mjs",
+      "kind": "instructional-phrases",
+      "source": "User-supplied ten-thaat mnemonic and repository-authored practice patterns. No source media included.",
+      "review": "Pending musical and rights review.",
+      "distribution": "source-only-preview"
+    },
+    {
       "id": "academy-generated",
       "path": "trajectory/academy.mjs",
       "kind": "generated-instructional-patterns",
