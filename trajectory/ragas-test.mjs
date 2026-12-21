@@ -28,3 +28,21 @@ for(const [i,p] of ragas.entries()){
 }
 assert.deepEqual(arrange(ragas[0],220,0).annotations.map(n=>n.label),['Nị','Re','Ga','Ma♯','Dha','Ni','Sa′']);
 console.log('14 rāgas · 42 individual phrases and full arrangements passed');
+
+import { toneCue } from './tone-cue.mjs';
+for (const speed of [.5,.75,1]) {
+  for (const p of ragas) {
+    const ns = arrange(p).annotations;
+    for (const [i,n] of ns.entries()) {
+      const start = toneCue(ns,n.start,speed);
+      assert.equal(start.current,n);
+      assert.equal(start.next,ns[i+1]);
+      assert.equal(start.shift,0);
+      const handoff = toneCue(ns,n.end - .08*speed,speed);
+      assert.ok(Math.abs(handoff.shift - (start.next ? .5 : 0))<1e-9);
+      assert.equal(toneCue(ns,n.end - .08*speed,speed,true).shift,0);
+      assert.equal(toneCue(ns,n.end,speed)?.current,ns[i+1]);
+    }
+  }
+}
+console.log('Syllable handoff passed at all three speeds, including holds, repeats and reduced motion');
