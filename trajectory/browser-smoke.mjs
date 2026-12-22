@@ -291,6 +291,38 @@ try{
    ok((await $('localName').textContent()).includes('voice.wav'),'Local recording stays identified');
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Recording layout fits '+name);
    await page.screenshot({path:'test-artifacts/vocals-'+name+'.png',fullPage:true});
+   // Use the same recital and microphone as Perform, with the original audio
+   // scheduled into the guide bus. The synthetic WAV is only a test fixture.
+   await $('playGame').click();
+   const game = page.frameLocator('#gameDialog iframe');
+   const onStage = id => game.locator('#'+id);
+   await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
+   ok((await onStage('song').innerText()).includes('Gananatha'),'Vocal opens in Perform');
+   ok((await onStage('toneText').textContent()).includes('Sa'),'In-game recording cue');
+   ok(await onStage('part').locator('option').count()>=2,'Full take and line selector');
+   await onStage('rate').selectOption('.75');
+   await onStage('hear').click();
+   const stageFrame = page.frames().find(f=>f.url().endsWith('#vocal-game'));
+   await stageFrame.waitForFunction(()=>window.__testAudio.some(x=>x.kind==='buffer' && x.duration>4.2),null,{timeout:6000});
+   ok(await stageFrame.evaluate(()=>!window.__testAudio.some(x=>x.kind==='oscillator')),'Recorded audio guide instead of synthesis');
+   ok(await stageFrame.evaluate(()=>document.querySelector('#halt').getBoundingClientRect().bottom<=innerHeight+1),'Recording game stop button in view');
+   await page.screenshot({path:'test-artifacts/recording-game-'+name+'.png'});
+   await onStage('halt').click();
+   await onStage('rate').selectOption('1');
+   await onStage('recall').click();
+   ok(await onStage('toneText').textContent()==='','Recording memory mode hides notes');
+   await onStage('follow').click();
+   if(name==='desktop'){
+    await onStage('perform').click();
+    await stageFrame.waitForFunction(()=>document.querySelector('#entryCount').textContent==='3',null,{timeout:15000});
+    await stageFrame.waitForFunction(()=>document.querySelector('#result').open,null,{timeout:16000});
+    ok((await onStage('summary').innerText()).includes('Recorded passage'),'Recording letter grade');
+    ok(await stageFrame.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('svara.recital.v1.take-') && k.endsWith('guided'))),'Separate vocal best');
+    await onStage('trace').click();
+    await onStage('halt').click();
+   }
+   await onStage('backToVocals').click();
+   ok(await $('gameDialog').isHidden() && await page.locator('audio').evaluate(a=>a.paused),'Close game to paused audio');
    await songs.nth(1).click();
    ok(await page.evaluate(()=>window.__testTracks.length>0 && window.__testTracks.every(t=>t.readyState==='ended') && !document.querySelector('audio')),'Song switch releases mic and audio');
    ok(outbound.length===0,'No remote requests while browsing or practising locally');
@@ -310,6 +342,31 @@ try{
    await $('analyze').click();
    await $('replay').waitFor({state:'visible',timeout:12000});
    ok(await $('license').isVisible() && await page.locator('iframe').count()===0,'Lesson credits and analysis');
+   await $('playGame').click();
+   await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
+   ok(await onStage('song').innerText()==='Rag Durga','Publisher recording opens in recital');
+   await onStage('backToVocals').click();
+   await songs.nth(7).click();
+   await $('file').setInputFiles(fixture);
+   await $('tools').waitFor({state:'visible'});
+   await $('playGame').click();
+   await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
+   ok((await onStage('song').innerText()).includes('Piya ki najariya'),'Local bandish in game');
+   await onStage('backToVocals').click();
+   if (name==='desktop') {
+    await $('recordLine').click();
+    await $('finishReference').click({timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#localName').textContent.includes('My sung example'),null,{timeout:8000});
+    ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Recording example releases microphone');
+    await $('playGame').click();
+    await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
+    ok(await onStage('hear').isVisible(),'Recorded example opens in Perform');
+    await onStage('backToVocals').click();
+   }
+   await songs.nth(2).click();
+   await $('scoreLink').click();
+   await page.waitForFunction(()=>document.querySelector('#song')?.textContent==='Kereya Neeranu',null,{timeout:6000});
+   ok((await $('song').innerText())==='Kereya Neeranu','Open correct full song arrangement');
    ok(errors.length===0 && failures.length===0,'Recording errors: '+[...errors,...failures].join(', '));
    console.log(name+' passed');
   }catch(error){await mkdir('test-artifacts',{recursive:true});await page.screenshot({path:'test-artifacts/'+name+'-failure.png',fullPage:true}).catch(()=>{});throw error}

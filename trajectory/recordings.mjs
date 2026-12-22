@@ -32,7 +32,7 @@ const bandishes = [
   ['Bhimpalasi', 'Bhimpalasi ragini', 'A', 'PbxDhiAEPVk']
 ].map(([raga, title, key, video]) => ({
   id: 'raag-' + raga.toLowerCase().replace('kafi','kaafi'), title, raga, key,
-  group: 'Bandish', credit: 'Raag Hindustani',
+  group: 'Bandish', credit: 'Raag Hindustani by Sadhana',
   page: 'https://raag-hindustani.com/' + raga + '.html',
   embed: 'https://www.youtube-nocookie.com/embed/' + video + '?rel=0'
 }));

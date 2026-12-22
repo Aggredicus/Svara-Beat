@@ -59,3 +59,14 @@ small { display:block; margin-top:5px }
   canvas { height:150px }
   #visual { scroll-margin-block:8px }
 }
+.inGame { overflow:hidden }
+#gameDialog { width:100vw; height:100dvh; max-height:none; max-width:none; padding:0; border:none; margin:0; background:#14111b }
+#gameDialog iframe { width:100%; height:100%; aspect-ratio:auto; border-radius:0; margin:0 }
+#loadingGame:not([hidden]) { position:absolute; inset:0; z-index:1; display:grid; place-content:center; text-align:center; background:#201a28 }
+#preparing { color:var(--gold); font-size:20px }
+#gameInfo { margin-bottom:6px }
+#scoreLink { display:inline-block; padding:6px 0 }
+#referenceDialog { max-width:min(420px,92vw); background:#211c2d; color:var(--light); border:1px solid var(--line); border-radius:18px; padding:24px }
+#referenceDialog::backdrop { background:#100a15d9 }
+#refStatus { color:var(--gold); font-size:17px }
+#recordLine { margin-block:0 10px }

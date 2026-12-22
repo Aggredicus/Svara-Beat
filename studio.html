@@ -12,6 +12,7 @@
 <symbol id="nextIcon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="backIcon" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 </svg>
+<button id="backToVocals" hidden>‹ Back to vocals</button>
 <header class="mast">
 <div class="wordmark"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M22 36Q4 36 2 18Q17 18 22 36Q27 18 42 18Q40 36 22 36ZM22 36Q9 19 22 3Q35 19 22 36ZM10 15L9 10L15 13M34 15L35 10L29 13M12 39Q22 36 32 39"/><path d="M22 26V14m-4 8v-5m8 5v-5"/></g></svg>Svara <em>Beat</em></div>
 <nav aria-label="Game and tools"><button id="recitalTab" aria-pressed="true">Perform</button><button id="ragaTab" aria-pressed="false">Rāgas</button><a id="vocals" href="recordings.html">Vocals</a><button id="studioTab">Studio</button><button id="learnTab">Academy</button><a href="./index.html">Classic</a></nav>
@@ -45,7 +46,7 @@
 <p id="message" role="status"></p>
 </div>
 <aside id="shelf"><div class="shelfHead"><h2 id="shelfTitle">Setlist</h2><span id="complete"></span></div><input id="filter" type="search" placeholder="Find a piece, raga or tala" aria-label="Search setlist"><p id="noMatches" hidden role="status">No matches. Try a different spelling.</p><div id="setlist"></div>
-<div class="shelfFoot"><span id="record"></span><button id="resetRecital">Clear scores</button></div></aside>
+<a id="moreVocals" href="recordings.html">Play vocal recordings ↗</a><div class="shelfFoot"><span id="record"></span><button id="resetRecital">Clear scores</button></div></aside>
 </section>
 <dialog id="settings" aria-labelledby="settingsHeading"><form method="dialog"><h2 id="settingsHeading">Pitch &amp; sound</h2><button class="round" aria-label="Close settings">×</button></form>
 <div id="soundControls"></div><p id="diagnostics"></p><p>Use headphones for a clearer score. In memory mode the pitch guide is muted while you sing.</p></dialog>

@@ -1,3 +1,4 @@
+import { vocalPiece, vocalChart } from './vocal-game.mjs';
 import { forStudy } from './recordings.mjs';
 import { ragas } from './ragas.mjs';
 import { initCatalog } from './catalog-ui.mjs';
@@ -34,11 +35,25 @@ function grade(piece, mode) {
 }
 export function initStage(api) {
   const requested = location.hash.match(/^#ragas(?:\/([a-z-]+))?$/i);
+  const songRequest = location.hash.match(/^#perform\/([a-z-]+)$/);
+  const session = location.hash === '#vocal-game' && window.frameElement?.vocalSession;
+  const take = session ? vocalPiece(structuredClone(session)) : null;
+  if (take) {
+    document.body.classList.add('vocal-game');
+    $('tonic').value = take.take.sa;
+    $('guide').checked = true;
+    $('metronome').checked = false;
+    $('metronome').closest('label').hidden = true;
+    $('tonic').closest('label').hidden = true;
+    $('backToVocals').hidden = false;
+    $('backToVocals').onclick = () => window.frameElement?.dispatchEvent(new Event('leavegame'));
+  }
+  const chart = (p,sa,part) => p.take ? vocalChart(p,part) : arrange(p,sa,part);
   const catalog = initCatalog();
   const choice = $('ragaChoice');
   choice.replaceChildren(...ragas.map((p,i) => new Option(p.title + ' · ' + p.thaat + ' thaat', i)));
   choice.onchange = () => select(Number(choice.value), -1);
-  let pieces = requested || (!location.hash && read('section')==='ragas') ? ragas : songs,
+  let pieces = take ? [take] : requested || (!location.hash && read('section')==='ragas') ? ragas : songs,
     index = 0,
     phrase = -1,
     active = false,
@@ -82,8 +97,8 @@ export function initStage(api) {
     records.length = 0;
     $('setlist').replaceChildren();
     choice.hidden = !training;
-    $('shelfTitle').textContent = training ? 'Rāgas' : 'Setlist';
-    $('browse').lastChild.textContent = training ? 'Rāgas' : 'Setlist';
+    $('shelfTitle').textContent = take ? 'Vocal' : training ? 'Rāgas' : 'Setlist';
+    $('browse').lastChild.textContent = take ? 'Vocal' : training ? 'Rāgas' : 'Setlist';
     $('recital').classList.toggle('training', training);
     pieces.forEach((p, i) => {
       const btn = make('button'),
@@ -93,7 +108,7 @@ export function initStage(api) {
       art.setAttribute('aria-hidden', 'true');
       art.dataset.index = i;
       observer.observe(art);
-      text.append(make('strong', p.title), make('small', (p.thaat ? p.thaat + ' thaat' : p.raga) + '  ·  ' + clock(arrange(p).duration)));
+      text.append(make('strong', p.title), make('small', (p.thaat ? p.thaat + ' thaat' : p.raga) + '  ·  ' + clock(chart(p).duration)));
       btn.append(art, text, badge);
       btn.onclick = () => {
         select(i, -1);
@@ -104,7 +119,7 @@ export function initStage(api) {
     });
     catalog(pieces);
   }
-  populate(requested?.[1] ? 'raag-' + requested[1].toLowerCase() : null);
+  populate(requested?.[1] ? 'raag-' + requested[1].toLowerCase() : songRequest?.[1]);
   function updateShelf() {
     let count = 0;
     records.forEach(({ btn, badge }, i) => {
@@ -125,19 +140,19 @@ export function initStage(api) {
     index = i;
     piece = pieces[i];
     phrase = part;
-    store(piece.thaat ? 'raag' : 'piece', piece.id);
-    store('section', piece.thaat ? 'ragas' : 'songs');
+    if (!take) store(piece.thaat ? 'raag' : 'piece', piece.id);
+    if (!take) store('section', piece.thaat ? 'ragas' : 'songs');
     if(piece.thaat) choice.value = i;
-    doc = arrange(piece, api.sa(), part);
+    doc = chart(piece, api.sa(), part);
     api.set(doc);
     $('diagnostics').textContent = '';
     $('song').textContent = piece.title;
     const recording = forStudy(piece.id);
     $('vocals').href = 'recordings.html' + (recording ? '#' + recording.id : '');
-    $('edition').textContent = (piece.thaat ? 'Rāga  ' : 'Gītam  ') + pad(i + 1) + '   /   ' + pad(pieces.length);
+    $('edition').textContent = take ? 'Recorded vocal · Estimated' : (piece.thaat ? 'Rāga  ' : 'Gītam  ') + pad(i + 1) + '   /   ' + pad(pieces.length);
 
     $('part').replaceChildren(
-      new Option(piece.thaat ? 'Full study' : 'Full piece', '-1'),
+      new Option(take ? 'Full take' : piece.thaat ? 'Full study' : 'Full piece', '-1'),
       ...piece.phrases.map((p, k) => new Option(pad(k + 1) + ' · ' + p.name, k)),
     );
     $('part').value = part;
@@ -145,8 +160,8 @@ export function initStage(api) {
       ...piece.phrases.flatMap(({ name, notes }, k) => {
         if (part !== -1 && part !== k) return [];
         const el = make('button'),
-          n = notes.split(' ').length;
-        el.dataset.duration = (n * 60) / piece.bpm;
+          n = take ? piece.phrases[k].end-piece.phrases[k].start : notes.split(' ').length;
+        el.dataset.duration = take ? n : (n * 60) / piece.bpm;
         el.style.flexGrow = n;
         el.title = 'Practice phrase ' + (k + 1) + ' · ' + name;
         el.setAttribute('aria-label', el.title);
@@ -175,6 +190,10 @@ export function initStage(api) {
         : 'Listen first, then sing along. Use headphones for a clearer score.';
   }
   function setTempo() {
+    if (take) {
+      $('tags').textContent = piece.raga + ' · Original audio · Sa ' + piece.take.sa + ' Hz';
+      return;
+    }
     $('tags').textContent = [
       piece.thaat ? piece.thaat + ' thaat' : piece.raga,
       piece.tala,
@@ -202,8 +221,8 @@ export function initStage(api) {
     $('studioTab').setAttribute('aria-pressed', 'false');
     const tonic = Number(read('tonic')),
       rate = read('rate');
-    if (tonic >= 55 && tonic <= 880) $('tonic').value = tonic;
-    $('speed').value = ['1', '.75', '.5'].includes(rate) ? rate : '1';
+    if (!take && tonic >= 55 && tonic <= 880) $('tonic').value = tonic;
+    $('speed').value = take ? '1' : ['1', '.75', '.5'].includes(rate) ? rate : '1';
     $('soundControls').append(...controls.map((o) => o.label));
     select(index, phrase);
   }
@@ -295,7 +314,7 @@ export function initStage(api) {
     const stats = streaks(doc, frames, run.tolerance);
     const total = result.total ?? 0,
       modeName = memory ? 'memory' : 'guided';
-    let suffix = phrase < 0 ? 'Full performance' : 'Phrase ' + (phrase + 1);
+    let suffix = phrase < 0 ? (take ? 'Recorded passage' : 'Full performance') : 'Phrase ' + (phrase + 1);
     if (phrase < 0 && total > grade(piece, modeName)) {
       suffix += store(piece.id + modeName, total) ? ' · New personal best' : ' · Storage unavailable';
     }
@@ -336,8 +355,10 @@ export function initStage(api) {
       : memory
         ? 'Sing again to reinforce the melody.'
         : 'Try singing the same music from memory.';
+    $('advance').hidden = !!take && phrase < 0;
     $('advance').textContent =
       phrase < 0 ? (piece.thaat ? 'Next rāga' : 'Next piece') : phrase === piece.phrases.length - 1 ? (piece.thaat ? 'Full study' : 'Full piece') : 'Next phrase';
+    if (take) $('recommend').textContent += ' Pitch estimates may include accompaniment.';
     $('settings').close();
     $('how').close();
     $('result').showModal();
@@ -354,14 +375,14 @@ export function initStage(api) {
   $('next').onclick = () => select(index, phrase + 1);
   $('rate').onchange = () => {
     $('speed').value = $('rate').value;
-    store('rate', $('rate').value);
+    if (!take) store('rate', $('rate').value);
     setTempo();
     api.draw();
   };
   $('mix').onclick = () => $('settings').showModal();
   $('settings').onclose = () => {
     if (!active) return;
-    store('tonic', $('tonic').value);
+    if (!take) store('tonic', $('tonic').value);
     $('key').textContent = 'Sa ' + $('tonic').value + ' Hz';
     api.draw();
   };

@@ -18,7 +18,7 @@ export function practice(audio, file, url, status) {
   $('help').textContent = allowed ?
     'Set A and B around 1–60 seconds. Trace phrase ' + (file ? 'analyzes the selected passage locally.' :
       'loads the NCERT audio from Wikimedia for on-device analysis.') :
-    'Sing along shows your live pitch. Open an authorized local copy to trace the recording and see upcoming notes.';
+    'Sing along shows your live pitch. Set A and B, then try Play in game. If the archive blocks analysis, open an authorized local copy.';
   function limits() {
     $('loop').setAttribute('aria-pressed',String(loop));
     $('range').textContent = 'A ' + stamp(a) + '  ·  B ' + (Number.isFinite(b) ? stamp(b) : 'end') +
@@ -228,7 +228,7 @@ export function practice(audio, file, url, status) {
   document.addEventListener('visibilitychange',hide);
   resetTrace();
   limits();
-  return () => {
+  function dispose() {
     ended = true;
     window.removeEventListener('resize',refresh);
     document.removeEventListener('visibilitychange',hide);
@@ -237,5 +237,14 @@ export function practice(audio, file, url, status) {
     resetTrace();
     for (const id of ['markA','markB','reset','mic','analyze','loop','replay']) $(id).onclick = null;
     $('speed').onchange = $('sa').oninput = null;
+  }
+  dispose.gameRange = () => {
+    audio.pause();
+    cancel();
+    stopMic();
+    if (!valid()) throw Error('Choose a Sa between 55 and 880 Hz.');
+    const end = b-a>300 ? a+60 : b;
+    return {start:a,end,tonic:Number($('sa').value)};
   };
+  return dispose;
 }
