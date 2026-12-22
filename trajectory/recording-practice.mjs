@@ -2,7 +2,10 @@ import E from './engine.mjs';
 import {buildTrace, draw, noteName, samplesFor} from './recording-trace.mjs';
 
 const $ = id => document.getElementById(id);
-const stamp = t => Math.floor(t/60) + ':' + (t%60).toFixed(1).padStart(4,'0');
+function stamp(t) {
+  const tenths = Math.round(t*10);
+  return Math.floor(tenths/600) + ':' + (tenths%600/10).toFixed(1).padStart(4,'0');
+}
 const stopStream = s => s?.getTracks().forEach(track => track.stop());
 
 export function practice(audio, file, url, status) {
@@ -20,6 +23,12 @@ export function practice(audio, file, url, status) {
     $('loop').setAttribute('aria-pressed',String(loop));
     $('range').textContent = 'A ' + stamp(a) + '  ·  B ' + (Number.isFinite(b) ? stamp(b) : 'end') +
       (loop ? '  ·  Repeating' : '');
+  }
+  function revealChart() {
+    $('visual').hidden = false;
+    const bounds = $('visual').getBoundingClientRect();
+    if (bounds.bottom > innerHeight || bounds.top < 0)
+      $('visual').scrollIntoView({block:'center'});
   }
   function stopMic() {
     if (session) {
@@ -56,11 +65,12 @@ export function practice(audio, file, url, status) {
       const reading = E.detect(buffer,ctx.sampleRate);
       if (reading.hz && reading.confidence >= .7) live = E.cents(reading.hz,Number($('sa').value));
       $('live').textContent = 'You · ' + (live === null ? '—' : noteName(live));
-      if (now !== null && !audio.paused && Math.abs(t-last) >= .025) {
+      // Allow the analyser to fill and collect a short sample before displaying a percentage.
+      if (ctx.currentTime >= session.readyAt && now !== null && !audio.paused && Math.abs(t-last) >= .025) {
         last = t;
         total++;
         if (live !== null && Math.abs(live-now) <= 50) hits++;
-        $('score').textContent = 'Within 50 cents · ' + Math.round(100*hits/total) + '% of sampled target frames';
+        if (total >= 5) $('score').textContent = 'Within 50 cents · ' + Math.round(100*hits/total) + '% of sampled target frames';
       }
     }
     $('target').textContent = trace ? 'Estimate · ' + (now === null ? '—' : noteName(now)) : '';
@@ -143,7 +153,8 @@ export function practice(audio, file, url, status) {
         cancel();
         audio.pause();
         audio.currentTime = a;
-        $('visual').hidden = $('replay').hidden = false;
+        $('replay').hidden = false;
+        revealChart();
         status('Gold follows estimated pitch. Sing along adds your voice in lavender.');
         refresh();
       };
@@ -176,8 +187,9 @@ export function practice(audio, file, url, status) {
       node.fftSize = 4096;
       current.buffer = new Float32Array(node.fftSize);
       current.ctx.createMediaStreamSource(stream).connect(node);
+      current.readyAt = current.ctx.currentTime + node.fftSize/current.ctx.sampleRate;
       $('mic').textContent = 'Stop singing';
-      $('visual').hidden = false;
+      revealChart();
       status('Microphone on · use headphones.');
       last = -1;
       hits = total = 0;
@@ -195,8 +207,9 @@ export function practice(audio, file, url, status) {
   audio.onplay = audio.onseeked = refresh;
   audio.onpause = () => {
     if (audio.ended && loop) return;
+    const wasSinging = !!session;
     stopMic();
-    if (!job) status('');
+    if (wasSinging) status('Microphone off.');
     refresh();
   };
   audio.onended = () => {
@@ -205,6 +218,7 @@ export function practice(audio, file, url, status) {
       play();
     } else stopMic();
   };
+  window.addEventListener('resize',refresh);
   function hide() {
     if (document.hidden) {
       audio.pause();
@@ -216,6 +230,7 @@ export function practice(audio, file, url, status) {
   limits();
   return () => {
     ended = true;
+    window.removeEventListener('resize',refresh);
     document.removeEventListener('visibilitychange',hide);
     audio.onplay = audio.onseeked = audio.onpause = audio.onended = null;
     cancelAnimationFrame(raf);

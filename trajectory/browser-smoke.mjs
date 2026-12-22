@@ -285,7 +285,10 @@ try{
    await page.waitForFunction(()=>document.querySelector('audio').currentTime<2);
    await $('mic').click();
    await page.waitForFunction(()=>document.querySelector('#score').textContent.includes('50 cents'));
+   await page.waitForFunction(()=>/([1-9][0-9]|100)%/.test(document.querySelector('#score').textContent),{},{timeout:5000});
    ok((await $('target').textContent()).includes('Sa'),'Current pitch cue on recording');
+   ok(await page.evaluate(()=>{const r=document.querySelector('#contour').getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight}),'Pitch chart visible when singing');
+   ok((await $('localName').textContent()).includes('voice.wav'),'Local recording stays identified');
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Recording layout fits '+name);
    await page.screenshot({path:'test-artifacts/vocals-'+name+'.png',fullPage:true});
    await songs.nth(1).click();

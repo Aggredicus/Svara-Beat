@@ -20,6 +20,8 @@ function clear() {
   if (objectURL) URL.revokeObjectURL(objectURL);
   objectURL = null;
   $('tools').hidden = true;
+  $('localName').textContent = '';
+  $('hint').hidden = false;
   $('file').value = '';
   $('sa').value = tonic();
   status('');
@@ -92,7 +94,9 @@ function openAudio(file) {
   };
   player.onloadedmetadata = () => {
     if (player !== audio || dispose) return;
-    status(file ? 'On device · ' + file.name : 'Streaming · ' + (take()?.key || item.credit));
+    $('localName').textContent = file ? 'On device · ' + file.name : 'Streaming · ' + (take()?.key || item.credit);
+    $('hint').hidden = true;
+    status('');
     $('tools').hidden = false;
     dispose = practice(player, file, item.url, status);
   };

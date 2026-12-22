@@ -29,7 +29,7 @@ button:disabled { cursor:default; opacity:.55 }
 .gold,[aria-pressed=true] { background:var(--gold); color:#211626; font-weight:650 }
 #media audio,iframe { display:block; width:100%; border:none; margin:12px 0; border-radius:12px }
 iframe { aspect-ratio:16/9 }
-#status,#live { color:var(--lav); overflow-wrap:anywhere }
+#status,#live,#localName { color:var(--lav); overflow-wrap:anywhere }
 #sa { width:94px }
 #visual { background:#15111c; padding:10px; border-radius:12px }
 #visual .row { justify-content:space-between }
@@ -55,3 +55,7 @@ small { display:block; margin-top:5px }
  #list { max-height:none }
 }
 @media(max-width:410px) { .art { width:62px } .hero { gap:10px } .eyebrow { font-size:11px } }
+@media (max-height:500px) {
+  canvas { height:150px }
+  #visual { scroll-margin-block:8px }
+}
