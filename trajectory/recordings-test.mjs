@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {catalog, filterCatalog, forStudy} from './recordings.mjs';
+import {buildTrace, noteName} from './recording-trace.mjs';
+import {pieces} from './recital.mjs';
+import {ragas} from './ragas.mjs';
+import E from './engine.mjs';
+
+assert.equal(catalog.length,21);
+assert.equal(new Set(catalog.map(c=>c.id)).size,21);
+assert.ok(pieces.every(p=>forStudy(p.id)?.takes.length===6));
+assert.equal(ragas.filter(r=>forStudy(r.id)).length,11);
+assert.equal(filterCatalog('kaafi','')[0].raga,'Kafi');
+assert.equal(filterCatalog('Deepa','Gītam').length,7);
+assert.equal(filterCatalog('durga','').length,2);
+assert.equal(filterCatalog('Purvi','Lesson')[0].title,'Rag Poorwi');
+const takes = catalog.flatMap(c=>c.takes||[]);
+assert.equal(new Set(takes.map(t=>t.url)).size,42);
+assert.ok(takes.every(t=>t.url.startsWith('https://www.shivkumar.org/music/basics/deepa/') && t.hz>170 && t.hz<235));
+const videos = catalog.filter(c=>c.embed);
+assert.equal(new Set(videos.map(c=>c.embed)).size,9);
+assert.ok(videos.every(c=>new URL(c.embed).origin==='https://www.youtube-nocookie.com'));
+const lessons = catalog.filter(c=>c.license);
+assert.equal(lessons.length,5);
+assert.ok(lessons.every(c=>new URL(c.url).origin==='https://upload.wikimedia.org' && c.page.endsWith(c.url.split('/').pop())));
+const sr = 16000;
+const doc = E.analyze(Float32Array.from({length:sr*2},(_,i)=>
+  i>sr*.8 && i<sr*1.2 ? 0 : .3*Math.sin(2*Math.PI*(i<sr ? 220 : 330)*i/sr)),sr,220);
+const trace = buildTrace(doc, 1.5);
+assert.equal(trace.end,3.5);
+assert.deepEqual(trace.notes.map(n=>n.label),['Sa','Pa']);
+assert.equal(E.at(trace.path,1),null);
+assert.equal(noteName(-100),'Nị');
+assert.equal(noteName(100),'Re♭');
+assert.throws(()=>buildTrace({raw:[],duration:1},0),/steady notes/);
+console.log('Recording catalog, study links, estimate labels and silence checks passed');

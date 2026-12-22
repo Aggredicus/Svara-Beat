@@ -2,6 +2,23 @@
 
 **[Play Svara Beat on GitHub Pages](https://aggredicus.github.io/Svara-Beat/studio.html)** · [Classic game](https://aggredicus.github.io/Svara-Beat/) · [Classic standalone HTML](https://github.com/Aggredicus/Svara-Beat/raw/refs/heads/main/index.html)
 
+## [Practice with vocal recordings](https://aggredicus.github.io/Svara-Beat/recordings.html)
+
+Tap **Vocals** in Studio to open the matching selection when available, or **Browse all** to search 21 selections. No publisher is contacted until you choose to load a player, play a recording or follow an external link.
+
+| Collection | Playback | Practice |
+| --- | --- | --- |
+| 7 gītams sung by Deepa Krishnamurthy, [Shivkumar archive](https://www.shivkumar.org/music/varnams/index.html) | Select F through A♯, then **Play recording** | Speed, A–B loop and live microphone pitch |
+| 9 bandishes from [Raag Hindustani](https://raag-hindustani.com/Yaman.html) | Load the publisher's YouTube player, then press play | Video controls and the publisher’s notation link |
+| 5 NCERT OFFICIAL lessons via Wikimedia Commons, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Play the original audio from each linked source | Speed, loop, pitch tracing and sing-along |
+| Your own authorized audio for any selection | Choose an audio file up to 40 MB | Same tools as the NCERT lessons |
+
+For example, open [Rag Durga](https://aggredicus.github.io/Svara-Beat/recordings.html#ncert-durga), play the lesson and find a clear sung phrase. Press **Set A** at its start, then **Set B** at the end. Set **Sa** in Hz to the singer's tonic (220 Hz is a starting point for these lessons). Choose **Trace phrase**, then **Play phrase**. Try **Loop** at 0.75×, put on headphones, and tap **Sing along**. Pause or switch songs to release the microphone.
+
+Tracing decodes the file in memory (up to 20 minutes, one passage of 0.5–60 seconds at a time). The gold curve and sliding note names estimate the dominant pitch. They can follow instruments or speech. Lavender tracks your voice. The percentage counts sampled target frames within 50 cents, including missed notes in the denominator. It is sensitive to speaker bleed, octave and device latency. It does not affect recital grades. Only the current practice session holds your audio and estimates. Use a local file for tracing a gītam or bandish you have permission to analyze.
+
+The [catalog](trajectory/recordings.mjs) lists the source and credits for every entry. No external media is bundled. Providers can see requests when you opt in and may change links or restrict playback. If playback fails, use the source link or a compatible local recording. The original Studio keeps its offline network policy. This remains a preview pending musical and rights review.
+
 ## [Train with rāgas](https://aggredicus.github.io/Svara-Beat/studio.html#ragas)
 
 Open **Rāgas** and tap the title to switch studies. The list also searches by thaat and common alternative spellings. Choose **Opening** for a short phrase, **Rise** or **Return** for directional practice, or **Full study** for all three. Loop with **Listen** at 0.5×, 0.75× or 1×. Then choose **Sing**. **Perform** returns to the seven gītams.

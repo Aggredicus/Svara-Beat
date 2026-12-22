@@ -1,3 +1,4 @@
+import './recordings-test.mjs';
 import './ragas-test.mjs';
 import './recital-test.mjs';
 import E from './engine.mjs';

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; media-src blob: https://www.shivkumar.org https://upload.wikimedia.org; connect-src https://upload.wikimedia.org; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
+<title>Vocal recordings · Svara Beat</title>
+<link rel="stylesheet" href="recordings.css">
+<script type="module" src="trajectory/recordings-ui.mjs"></script>
+</head>
+<body>
+<header><a href="studio.html">‹ &nbsp; Svara Beat</a><span>Vocal recordings</span><a href="#collection">Browse all ↓</a></header>
+<main>
+<section id="player" aria-label="Selected performance" tabindex="-1">
+<div class="hero">
+<div class="art" aria-hidden="true"><div>सा</div></div>
+<div><div class="eyebrow" id="genre"></div><h1 id="title"></h1>
+<div id="artist"></div><a id="license" target="_blank" rel="noopener noreferrer" hidden>CC BY 3.0</a></div>
+</div>
+<div class="row">
+<label id="pitch">Key <select id="key"></select></label>
+<button class="gold" id="load"></button>
+<a id="source" target="_blank" rel="noopener noreferrer"></a>
+</div>
+<p id="hint"></p>
+<p id="localName"></p>
+<div id="media"></div>
+<p id="status" role="status"></p>
+<section id="tools" hidden aria-label="Audio practice">
+<div class="row">
+<label>Speed <select id="speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value=".9">0.9×</option><option value="1" selected>1×</option></select></label>
+<button id="markA">Set A</button><button id="markB">Set B</button>
+<button id="loop" aria-pressed="false">Loop</button><button id="reset">Clear</button>
+</div>
+<p id="range"></p>
+<div class="row">
+<label>Sa <input id="sa" type="number" value="220" min="55" max="880" step="any" inputmode="decimal"> Hz</label>
+<button id="analyze">Trace phrase</button>
+<button id="mic" aria-pressed="false">Sing along</button>
+</div>
+<p id="help"></p>
+<div id="visual" hidden>
+<canvas id="contour" role="img" aria-label="Gold estimated melody and lavender microphone pitch"></canvas>
+<div class="row"><span id="target"></span><span id="live"></span></div>
+<p id="score"></p>
+<button id="replay" hidden>Play phrase</button>
+</div>
+<p>Use headphones. Mic pitch stays on this device. Set Sa to the singer’s tonic. Estimated notes can follow speech or instruments.</p>
+</section>
+<footer>
+<label for="file">Use your own recording</label>
+<p>Choose audio you have permission to use. It stays in this tab. Up to 40 MB.</p>
+<input type="file" id="file" accept="audio/*">
+</footer>
+</section>
+<aside id="collection">
+<div class="row"><h2>Collection</h2><span id="count" role="status"></span></div>
+<div class="filters"><input id="find" type="search" placeholder="Title, rāga or singer" aria-label="Search recordings">
+<select id="group" aria-label="Recording type"><option value="">All types</option><option value="Gītam">Gītams</option><option value="Bandish">Bandishes</option><option value="Lesson">Lessons</option></select></div>
+<div id="list"></div>
+</aside>
+</main>
+</body></html>
