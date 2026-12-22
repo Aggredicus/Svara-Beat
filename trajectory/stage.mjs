@@ -1,3 +1,4 @@
+import { forStudy } from './recordings.mjs';
 import { ragas } from './ragas.mjs';
 import { initCatalog } from './catalog-ui.mjs';
 import { pieces as songs, arrange, streaks } from './recital.mjs';
@@ -131,6 +132,8 @@ export function initStage(api) {
     api.set(doc);
     $('diagnostics').textContent = '';
     $('song').textContent = piece.title;
+    const recording = forStudy(piece.id);
+    $('vocals').href = 'recordings.html' + (recording ? '#' + recording.id : '');
     $('edition').textContent = (piece.thaat ? 'Rāga  ' : 'Gītam  ') + pad(i + 1) + '   /   ' + pad(pieces.length);
 
     $('part').replaceChildren(
