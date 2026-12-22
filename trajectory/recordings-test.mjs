@@ -33,3 +33,26 @@ assert.equal(noteName(-100),'Nị');
 assert.equal(noteName(100),'Re♭');
 assert.throws(()=>buildTrace({raw:[],duration:1},0),/steady notes/);
 console.log('Recording catalog, study links, estimate labels and silence checks passed');
+
+import {vocalPiece, vocalChart, gameAudio} from './vocal-game.mjs';
+import {recitalGrade} from './recital.mjs';
+const samples = Float32Array.from({length:sr*4},(_,i)=>
+  i>sr*1.6 && i<sr*2.4 ? 0 : .3*Math.sin(2*Math.PI*(i<sr*2 ? 220 : 330)*i/sr));
+const input = {doc:E.analyze(samples,sr,220),samples,sampleRate:sr,id:'test',title:'Test',raga:'Example',offset:13};
+const piece = vocalPiece(input);
+assert.equal(piece.phrases.length,2);
+assert.deepEqual(vocalChart(piece).annotations.map(a=>a.label),['Sa','Pa']);
+assert.equal(E.at(vocalChart(piece).paths[0],2),null);
+assert.throws(()=>vocalPiece({...input,samples:samples.slice(0,sr)}),/match/);
+for (const [i,hz] of [[0,220],[1,330]]) {
+  const chart = vocalChart(piece,i);
+  const grade = recitalGrade(chart,chart.paths[0],50);
+  assert.ok(grade.total>95);
+  assert.equal(chart.annotations[0].phrase,i);
+  for (const speed of [1,.75,.5]) {
+    const pcm = gameAudio(piece,chart,speed);
+    assert.ok(Math.abs(pcm.length/sr*speed-chart.duration)<.001);
+    assert.ok(Math.abs(E.detect(pcm.slice(4800,6400),sr).hz-hz)<2);
+  }
+}
+console.log('Vocal game checks passed for audio alignment, rests, grading and three speeds');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; media-src blob: https://www.shivkumar.org https://upload.wikimedia.org; connect-src https://upload.wikimedia.org; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; media-src blob: https://www.shivkumar.org https://upload.wikimedia.org; connect-src https://upload.wikimedia.org https://www.shivkumar.org; frame-src 'self' https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <title>Vocal recordings · Svara Beat</title>
 <link rel="stylesheet" href="recordings.css">
@@ -20,9 +20,12 @@
 </div>
 <div class="row">
 <label id="pitch">Key <select id="key"></select></label>
-<button class="gold" id="load"></button>
+<button class="gold" id="playGame">Play in game</button>
+<button id="load"></button>
 <a id="source" target="_blank" rel="noopener noreferrer"></a>
 </div>
+<p id="gameInfo"></p>
+<a id="scoreLink"></a>
 <p id="hint"></p>
 <p id="localName"></p>
 <div id="media"></div>
@@ -61,4 +64,7 @@
 <div id="list"></div>
 </aside>
 </main>
+<dialog id="gameDialog" aria-label="Vocal performance">
+<div id="loadingGame"><p role="status" id="preparing"></p><button id="cancelGame">Cancel</button></div>
+</dialog>
 </body></html>

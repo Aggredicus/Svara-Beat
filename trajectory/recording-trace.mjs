@@ -89,8 +89,8 @@ export async function samplesFor(file,url,start,end,signal) {
   let bytes;
   if (file) bytes = await file.arrayBuffer();
   else {
-    // Only NCERT recordings can enter the remote analysis path.
-    if (new URL(url).origin !== 'https://upload.wikimedia.org') throw Error('Unsupported source.');
+    // The game only analyzes publisher audio when the host allows browser reads.
+    if (!['https://upload.wikimedia.org','https://www.shivkumar.org'].includes(new URL(url).origin)) throw Error('Unsupported source.');
     const response = await fetch(url,{signal, credentials:'omit', cache:'no-store', redirect:'error'});
     if (!response.ok) throw Error('Source unavailable.');
     const reader = response.body.getReader(), chunks = [];

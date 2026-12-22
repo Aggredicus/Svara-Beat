@@ -1,13 +1,16 @@
+import {launchGame, closeGame} from './vocal-launch.mjs';
 import {catalog, filterCatalog, keys} from './recordings.mjs';
 import {practice} from './recording-practice.mjs';
 
 const $ = id => document.getElementById(id);
 const status = message => $('status').textContent = message;
-let item, audio, objectURL, dispose;
+let item, audio, objectURL, dispose, localFile;
 const take = () => item.takes?.[$('key').selectedIndex];
 const tonic = () => take()?.hz ?? ({'A♭':207.65,'B♭':233.08,B:246.94})[item.key] ?? 220;
 
 function clear() {
+  closeGame();
+  localFile = null;
   dispose?.();
   dispose = null;
   if (audio) {
@@ -24,6 +27,15 @@ function clear() {
   $('hint').hidden = false;
   $('file').value = '';
   $('sa').value = tonic();
+  $('playGame').textContent = item.embed ? 'Play with audio file' : 'Play in game';
+  $('gameInfo').textContent = item.embed ?
+    'Choose an authorized recording of this bandish to play its melody and earn a score. The YouTube player only supports listening.' :
+    item.takes ? 'Try recorded timing from the archive, or play the complete written arrangement below.' :
+    'Start with the first minute, or play the lesson and mark a sung passage with Set A and Set B.';
+  $('scoreLink').href = item.takes ? 'studio.html#perform/' + item.id :
+    'studio.html#ragas/' + (item.id.startsWith('raag-') ? item.id.slice(5) : item.raga.toLowerCase());
+  $('scoreLink').textContent = item.takes ? 'Play full score · synthesized guide' : 'Practice ' + item.raga + ' · rāga warm-up';
+  $('scoreLink').hidden = false;
   status('');
 }
 
@@ -98,6 +110,10 @@ function openAudio(file) {
     $('hint').hidden = true;
     status('');
     $('tools').hidden = false;
+    localFile = file;
+    $('playGame').textContent = 'Play in game';
+    $('gameInfo').textContent = 'Play the recording or mark A–B to play just that passage. Selections over 5 minutes start with the first minute.';
+    $('scoreLink').hidden = !!file;
     dispose = practice(player, file, item.url, status);
   };
   player.src = file ? (objectURL = URL.createObjectURL(file)) : take()?.url || item.url;
@@ -105,6 +121,18 @@ function openAudio(file) {
     if (player === audio) status('Press play on the audio controls, or open the original source.');
   });
 }
+$('playGame').onclick = () => {
+  if (item.embed && !localFile) {
+    $('file').click();
+    return;
+  }
+  try {
+    if (audio && !dispose) return status('Wait for the recording to load.');
+    const range = dispose ? dispose.gameRange() : {start:0,end:item.takes ? 300 : 60,tonic:tonic()};
+    status('');
+    launchGame({item,file:localFile,url:take()?.url || item.url,status,...range});
+  } catch (error) {status(error.message)}
+};
 $('load').onclick = () => {
   if (!item.embed) return openAudio();
   clear();
