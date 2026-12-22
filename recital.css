@@ -1321,3 +1321,10 @@ dialog form {
 .vocal-game #song { overflow-wrap:anywhere }
 .vocal-game #words { flex-wrap:wrap }
 .vocal-game #soundControls [hidden] { display:none }
+.vocal-game .rate select { padding-inline:2px; width:70px; font-size:13px }
+.vocal-game #timeline button { min-width:0 }
+@media (orientation:landscape) and (max-height:550px) {
+  .vocal-game #roll, .vocal-game.playing #roll { height:clamp(100px,calc(100dvh - 274px),245px) }
+  .vocal-game #backToVocals { min-height:30px; font-size:13px; margin:3px auto; padding:4px 12px }
+  .vocal-game #recital { gap:6px }
+}

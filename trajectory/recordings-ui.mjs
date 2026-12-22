@@ -1,3 +1,4 @@
+import {referenceMic} from './reference-mic.mjs';
 import {launchGame, closeGame} from './vocal-launch.mjs';
 import {catalog, filterCatalog, keys} from './recordings.mjs';
 import {practice} from './recording-practice.mjs';
@@ -8,7 +9,10 @@ let item, audio, objectURL, dispose, localFile;
 const take = () => item.takes?.[$('key').selectedIndex];
 const tonic = () => take()?.hz ?? ({'A♭':207.65,'B♭':233.08,B:246.94})[item.key] ?? 220;
 
+const cancelReference = referenceMic({before:clear,onFile:openAudio,status});
+
 function clear() {
+  cancelReference();
   closeGame();
   localFile = null;
   dispose?.();
@@ -29,7 +33,7 @@ function clear() {
   $('sa').value = tonic();
   $('playGame').textContent = item.embed ? 'Play with audio file' : 'Play in game';
   $('gameInfo').textContent = item.embed ?
-    'Choose an authorized recording of this bandish to play its melody and earn a score. The YouTube player only supports listening.' :
+    'Play an authorized file or record yourself singing this bandish. The game scores against the recording you choose.' :
     item.takes ? 'Try recorded timing from the archive, or play the complete written arrangement below.' :
     'Start with the first minute, or play the lesson and mark a sung passage with Set A and Set B.';
   $('scoreLink').href = item.takes ? 'studio.html#perform/' + item.id :
@@ -110,6 +114,7 @@ function openAudio(file) {
     $('hint').hidden = true;
     status('');
     $('tools').hidden = false;
+    if (file) $('playGame').focus({preventScroll:true});
     localFile = file;
     $('playGame').textContent = 'Play in game';
     $('gameInfo').textContent = 'Play the recording or mark A–B to play just that passage. Selections over 5 minutes start with the first minute.';

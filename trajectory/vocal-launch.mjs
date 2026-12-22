@@ -81,7 +81,7 @@ export async function launchGame({item,file,url,tonic,start,end,status}) {
     if (task !== controller) return;
     closeGame();
     if (e instanceof TypeError && item.takes && !file) {
-      status('The archive allows playback here but did not supply readable audio. Use the full score below or choose an authorized local copy for recorded timing.');
+      status('The archive did not supply readable audio. Use Play full score or choose an authorized local copy for recorded timing.');
       $('scoreLink').focus();
     } else status(e.name==='AbortError' ? 'Loading took too long. Try a shorter local recording.' :
       e instanceof TypeError || e.name==='EncodingError' ? 'Cannot read this recording. Try a local WAV or MP3.' : e.message);

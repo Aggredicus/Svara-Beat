@@ -66,3 +66,7 @@ small { display:block; margin-top:5px }
 #preparing { color:var(--gold); font-size:20px }
 #gameInfo { margin-bottom:6px }
 #scoreLink { display:inline-block; padding:6px 0 }
+#referenceDialog { max-width:min(420px,92vw); background:#211c2d; color:var(--light); border:1px solid var(--line); border-radius:18px; padding:24px }
+#referenceDialog::backdrop { background:#100a15d9 }
+#refStatus { color:var(--gold); font-size:17px }
+#recordLine { margin-block:0 10px }

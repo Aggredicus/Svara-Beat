@@ -305,6 +305,7 @@ try{
    const stageFrame = page.frames().find(f=>f.url().endsWith('#vocal-game'));
    await stageFrame.waitForFunction(()=>window.__testAudio.some(x=>x.kind==='buffer' && x.duration>4.2),null,{timeout:6000});
    ok(await stageFrame.evaluate(()=>!window.__testAudio.some(x=>x.kind==='oscillator')),'Recorded audio guide instead of synthesis');
+   ok(await stageFrame.evaluate(()=>document.querySelector('#halt').getBoundingClientRect().bottom<=innerHeight+1),'Recording game stop button in view');
    await page.screenshot({path:'test-artifacts/recording-game-'+name+'.png'});
    await onStage('halt').click();
    await onStage('rate').selectOption('1');
@@ -352,6 +353,16 @@ try{
    await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
    ok((await onStage('song').innerText()).includes('Piya ki najariya'),'Local bandish in game');
    await onStage('backToVocals').click();
+   if (name==='desktop') {
+    await $('recordLine').click();
+    await $('finishReference').click({timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#localName').textContent.includes('My sung example'),null,{timeout:8000});
+    ok(await page.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended')),'Recording example releases microphone');
+    await $('playGame').click();
+    await onStage('backToVocals').waitFor({state:'visible',timeout:12000});
+    ok(await onStage('hear').isVisible(),'Recorded example opens in Perform');
+    await onStage('backToVocals').click();
+   }
    await songs.nth(2).click();
    await $('scoreLink').click();
    await page.waitForFunction(()=>document.querySelector('#song')?.textContent==='Kereya Neeranu',null,{timeout:6000});

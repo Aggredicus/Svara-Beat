@@ -27,6 +27,7 @@
 <p id="gameInfo"></p>
 <a id="scoreLink"></a>
 <p id="hint"></p>
+<button id="recordLine" hidden>Record a sung example</button>
 <p id="localName"></p>
 <div id="media"></div>
 <p id="status" role="status"></p>
@@ -64,6 +65,12 @@
 <div id="list"></div>
 </aside>
 </main>
+<dialog id="referenceDialog" aria-labelledby="referenceTitle">
+<h2 id="referenceTitle">Sing a reference line</h2>
+<p>Sing or hum the melody. Your take stays in this tab and becomes the guide for your next game. This replaces the current player.</p>
+<p id="refStatus" role="status"></p>
+<div class="row"><button id="finishReference" class="gold" disabled>Use my take</button><button id="discardReference">Discard</button></div>
+</dialog>
 <dialog id="gameDialog" aria-label="Vocal performance">
 <div id="loadingGame"><p role="status" id="preparing"></p><button id="cancelGame">Cancel</button></div>
 </dialog>
