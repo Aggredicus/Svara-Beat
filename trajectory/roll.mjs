@@ -1,3 +1,4 @@
+import { noteName } from './recording-trace.mjs';
 import { drawToneCue, toneCue } from './tone-cue.mjs';
 import E from './engine.mjs';
 import { syllable } from './recital.mjs';
@@ -18,7 +19,7 @@ function cues(doc, piece, i, slot, blind) {
   if (key !== cueKey) {
     cueKey = key;
     activeSlot = -1;
-    const tokens = piece.phrases[i].notes.split(' ');
+    const tokens = piece.take ? Array(piece.phrases[i].count).fill('') : piece.phrases[i].notes.split(' ');
     const notes = doc.annotations.filter((a) => a.phrase === i);
     let j = 0;
     line.replaceChildren(
@@ -51,11 +52,14 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
   const t = Math.min(time ?? 0, doc.duration - 0.00001);
   const beat = 60 / piece.bpm,
     notes = doc.annotations;
-  const cue = toneCue(notes, t, speed, reduced.matches);
+  const cue = toneCue(notes, t, speed, reduced.matches) || {current:notes.at(-1)};
+  const pitch = E.at(doc.paths[0],t);
+  const waiting = !!piece.take && (pitch === null || t < cue.current.start || t >= cue.current.end);
+  const label = p => piece.take ? noteName(p) : syllable(p,piece.spelling);
   const current = cue.current,
     phrase = current.phrase;
   const first = notes.find((a) => a.phrase === phrase);
-  const slot = Math.floor((t - first.start) / beat + 1e-8);
+  const slot = piece.take ? (waiting ? -1 : notes.indexOf(current)-notes.indexOf(first)) : Math.floor((t - first.start) / beat + 1e-8);
   cues(doc, piece, phrase, slot, blind);
   const inset = w < 520 ? 39 : 54,
     width = w - inset,
@@ -97,7 +101,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     stroke(p % 1200 ? '#ffffff10' : '#ffd19b30', 1);
     if (y - prev < 12) continue;
     g.fillStyle = p === current.p && !blind ? gold : '#aea3b7';
-    g.fillText(syllable(p, piece.spelling), inset * 0.45, y);
+    g.fillText(label(p), inset * 0.45, y);
     prev = y;
   }
   g.save();
@@ -106,7 +110,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
   g.clip();
   const start = Math.max(0, t - ((x0 - inset) / dx) * beat),
     end = Math.min(doc.duration, t + ((w - x0) / dx) * beat);
-  for (let k = Math.ceil(start / beat); k <= end / beat; k++) {
+  if (!piece.take) for (let k = Math.ceil(start / beat); k <= end / beat; k++) {
     const x = X(k * beat),
       down = k % piece.beats === 0;
     g.setLineDash(down ? [] : [2, 5]);
@@ -122,6 +126,19 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
   if (!blind) {
     const path = doc.paths[0];
     g.beginPath();
+    if(piece.take) {
+      let connected=false;
+      for(const q of path){
+        if(q.t<start-.025) continue;
+        if(q.t>end+.025) break;
+        if(q.p===null){ connected=false; continue }
+        if(connected) g.lineTo(X(q.t),Y(q.p));
+        else g.moveTo(X(q.t),Y(q.p));
+        connected=true;
+      }
+      stroke('#fda95920',10);
+      stroke(gold,3.2);
+    } else {
     g.moveTo(X(start), Y(E.at(path, start)));
     for (const q of path) if (q.t > start && q.t < end) g.lineTo(X(q.t), Y(q.p));
     g.lineTo(X(end), Y(E.at(path, end)));
@@ -135,6 +152,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     fill.addColorStop(1, '#ffb93800');
     g.fillStyle = fill;
     g.fill();
+    }
     for (const a of notes)
       if (a.start >= start && a.start <= end) {
         dot(X(a.start), Y(a.p), 4.2, gold);
@@ -146,8 +164,8 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     g.moveTo(x0, 0);
     g.lineTo(x0, h);
     stroke(blind ? voice : '#ffd18c9c', 1.5);
-    if (!blind) {
-      const y = Y(E.at(doc.paths[0], t));
+    if (!blind && pitch!==null) {
+      const y = Y(pitch);
       dot(x0, y, 14, '#ffcf802c');
       dot(x0, y, 8, gold);
       dot(x0, y, 5, '#fff6de');
@@ -179,8 +197,15 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
     }
   }
   g.restore();
-  if (!blind && !check) {
-    drawToneCue(g, cue, x0, Y(E.at(doc.paths[0], t)), compact);
+  if (!blind && !check && waiting) {
+    const next = notes.find(n=>n.start>t);
+    const text = next ? 'Next ' + next.label : 'Rest';
+    g.fillStyle=gold;
+    g.font='bold 14px system-ui';
+    g.fillText(text,x0+25,18);
+    write($('toneText'),text);
+  } else if (!blind && !check) {
+    drawToneCue(g, cue, x0, Y(pitch), compact);
     const upcoming = cue.next ? ' · Next ' + cue.next.label : '';
     write($('toneText'), 'Sing ' + current.label + upcoming);
   } else write($('toneText'), '');
@@ -194,11 +219,13 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
   if (singing && !check && last && !blind && time !== null) {
     const q = frames.findLast((f) => f.t <= t + 0.025);
     if (q?.p != null) {
-      const delta = Math.round(q.p - E.at(doc.paths[0], q.t));
-      write($('feedback'), syllable(q.p, piece.spelling) + ' · ' + (delta > 0 ? '+' : '') + delta + '¢');
+      const expected = E.at(doc.paths[0],q.t);
+      const delta = Math.round(q.p - expected);
+      write($('feedback'), expected===null ? label(q.p) : label(q.p) + ' · ' + (delta > 0 ? '+' : '') + delta + '¢');
     } else write($('feedback'), 'Listening…');
   } else if (blind) write($('feedback'), 'Phrase ' + (phrase + 1) + ' · Recall');
   const index = phrase - doc.annotations[0].phrase;
+  const origin = piece.take ? piece.phrases[phrase].start-doc.audioStart : first.start;
   for (let k = 0; k < $('timeline').children.length; k++) {
     const segment = $('timeline').children[k];
     const value =
@@ -206,7 +233,7 @@ export function roll({ doc, piece, frames, time, blind, speed, playing, singing,
         ? 100
         : k > index
           ? 0
-          : Math.min(100, (100 * (t - first.start)) / +segment.dataset.duration)
+          : Math.max(0,Math.min(100, (100 * (t - origin)) / +segment.dataset.duration))
       ).toFixed(1) + '%';
     if (segment.style.getPropertyValue('--played') !== value) segment.style.setProperty('--played', value);
   }

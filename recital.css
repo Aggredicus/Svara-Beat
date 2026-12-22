@@ -1311,3 +1311,13 @@ dialog form {
 @media (max-width: 370px) {
   .mast nav :is(button,a) { padding-inline: 2px; font-size: 11px; }
 }
+#moreVocals { display:block; color:var(--gold); text-align:center; padding:10px; }
+.vocal-game.recital .mast, .vocal-game #browse, .vocal-game #moreVocals { display:none }
+.vocal-game #recital { grid-template-columns:minmax(0,1fr); max-width:960px; margin:auto }
+.vocal-game #shelf { padding:6px 12px }
+.vocal-game #shelf > :not(.shelfFoot) { display:none }
+.vocal-game #backToVocals { display:block; margin:6px auto; min-height:38px; color:#ffd18c }
+.vocal-game .shelfFoot { margin:0 }
+.vocal-game #song { overflow-wrap:anywhere }
+.vocal-game #words { flex-wrap:wrap }
+.vocal-game #soundControls [hidden] { display:none }
